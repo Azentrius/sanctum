@@ -16,11 +16,23 @@ export type AppModule =
 export type AppModules = Readonly<Record<AppModule, boolean>>;
 
 /**
- * Which modules the app shows. Sanctum concentrates on the calendar for now (see ROADMAP.md):
- * the other modules stay in the code, but their screens, entry points, background syncs and
- * push registration are off.
+ * Which modules the app shows. Sanctum concentrates on the calendar and the tasks for now (see
+ * ROADMAP.md): the other modules stay in the code, but their screens, entry points, background
+ * syncs and push registration are off.
  */
 export const ENABLED_MODULES: AppModules = {
+  calendar: true,
+  dashboard: false,
+  tasks: true,
+  contacts: false,
+  files: false,
+  talk: false,
+  notes: false,
+  search: false,
+};
+
+/** Only the calendar: the app as it was in 0.8.0 and 0.9.0 (tests use it). */
+export const CALENDAR_ONLY: AppModules = {
   calendar: true,
   dashboard: false,
   tasks: false,

@@ -1,5 +1,17 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <app-page-header [title]="'CALENDAR.TITLE' | translate" [backHref]="backHref">
+  <ng-container ngProjectAs="[headerActions]">
+    @if (tasksEntryShown) {
+    <ion-button
+      fill="clear"
+      (click)="openTasks()"
+      [appAriaLabel]="'TASKS.TITLE' | translate"
+      appAiHint="Open the task lists of all accounts"
+    >
+      <ion-icon slot="icon-only" name="checkbox-outline"></ion-icon>
+    </ion-button>
+    }
+  </ng-container>
   <ion-toolbar>
     <ion-button headerActions fill="outline" (click)="goToday()" (keydown.enter)="goToday()" (keydown.space)="goToday(); $event.preventDefault()" [appAriaLabel]="'CALENDAR.TODAY' | translate" appAiHint="Jump the calendar view to today's date">
       {{ 'CALENDAR.TODAY' | translate }}

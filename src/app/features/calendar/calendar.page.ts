@@ -75,8 +75,16 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
 
   @ViewChild('fullCalendar') fullCalendarComponent!: FullCalendarComponent;
 
+  private readonly modules = inject(APP_MODULES);
+
   /** Back to the dashboard when it is shown; otherwise the calendar is the start screen. */
-  readonly backHref = inject(APP_MODULES).dashboard ? '/tabs/home' : undefined;
+  readonly backHref = this.modules.dashboard ? '/tabs/home' : undefined;
+
+  /**
+   * Without the dashboard the calendar is the hub: it leads to the tasks. With the dashboard
+   * shown, the dashboard does that.
+   */
+  readonly tasksEntryShown = this.modules.tasks && !this.modules.dashboard;
 
   offlineBannerVisible = false;
   offlineBannerMessage = '';
@@ -286,6 +294,10 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
     setTimeout(() => {
       void this.reloadEvents();
     }, 50);
+  }
+
+  openTasks(): void {
+    void this.router.navigateByUrl('/tasks');
   }
 
   goToday(): void {

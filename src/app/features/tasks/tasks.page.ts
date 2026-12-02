@@ -13,6 +13,7 @@ import { IonicModule, ViewWillEnter } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 
+import { APP_MODULES, startRoute } from '../../core/modules/app-modules';
 import { TasksListComponent } from '../calendar/tasks/tasks-list.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -29,6 +30,9 @@ export class TasksPage implements OnInit, OnDestroy, ViewWillEnter {
   private readonly cdr = inject(ChangeDetectorRef);
 
   @ViewChild(TasksListComponent) tasksListComponent?: TasksListComponent;
+
+  /** Back to the start screen: the dashboard when it is shown, otherwise the calendar. */
+  readonly backHref = startRoute(inject(APP_MODULES));
 
   private readonly destroy$ = new Subject<void>();
   private pendingCreate = false;

@@ -15,7 +15,7 @@ import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { AccountService } from '../accounts/account.service';
 import { AddressBookService } from '../carddav/addressbook.service';
 import { ContactService } from '../carddav/contact.service';
-import { ALL_MODULES, APP_MODULES, AppModules, ENABLED_MODULES } from '../modules/app-modules';
+import { ALL_MODULES, APP_MODULES, AppModules, CALENDAR_ONLY, ENABLED_MODULES } from '../modules/app-modules';
 import { NativeSyncAccountsService } from '../native-sync/native-sync-accounts.service';
 import { NotificationService } from '../notifications/notification.service';
 import { LocalDbService } from '../storage/local-db.service';
@@ -344,7 +344,7 @@ describe('SyncService.syncAll', () => {
 
   it('syncs only calendars and plans no birthdays while tasks and contacts are hidden', async () => {
     TestBed.resetTestingModule();
-    setUp(ENABLED_MODULES);
+    setUp(CALENDAR_ONLY);
     const contacts = TestBed.inject(ContactService) as unknown as {
       allContacts: BehaviorSubject<unknown[]>;
     };
@@ -356,6 +356,17 @@ describe('SyncService.syncAll', () => {
     expect(loadTasksForAccount).not.toHaveBeenCalled();
     expect(loadContactsForAccount).not.toHaveBeenCalled();
     expect(reschedule).toHaveBeenCalledWith([], []);
+  });
+
+  it('syncs calendars and tasks but no contacts with the modules the app shows', async () => {
+    TestBed.resetTestingModule();
+    setUp(ENABLED_MODULES);
+
+    await service.syncAll({ force: true });
+
+    expect(loadCalendarsForAccount).toHaveBeenCalledWith(ACCOUNT_ID);
+    expect(loadTasksForAccount).toHaveBeenCalled();
+    expect(loadContactsForAccount).not.toHaveBeenCalled();
   });
 });
 

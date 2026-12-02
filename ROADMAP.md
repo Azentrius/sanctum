@@ -1,9 +1,9 @@
 # Roadmap
 
-Sanctum is meant to bring Nextcloud to Android in one app. It starts with one thing: the calendars
-of several accounts, in the app and in the Android calendar, kept in sync in the background without a
-separate sync app. The other modules (tasks, files, Talk, notes, the contacts screens) are hidden
-until this works well and then come back one by one.
+Sanctum is meant to bring Nextcloud to Android in one app. It starts with the calendars of several
+accounts, in the app and in the Android calendar, kept in sync in the background without a separate
+sync app, and with their tasks. The other modules (files, Talk, notes, the contacts screens) are
+hidden until this works well and then come back one by one.
 
 ## 1. Focus on the calendar (done in 0.8.0)
 
@@ -43,6 +43,23 @@ The architecture, the stages and their checks are in [docs/native-sync.md](docs/
 
 The mapping between iCalendar and the Android calendar builds on DAVx5's open source libraries,
 which are also licensed under the GPL 3.0.
+
+## 4. Tasks in Sanctum (shown again since the next release)
+
+The tasks stay in Sanctum: there is no sync with Android task apps (see below).
+
+- **Shown again:** the task lists of all accounts, with subtasks, due dates, priorities and
+  completion, synced with Nextcloud while the app is open. The calendar leads to them.
+- **Background sync:** a WorkManager job keeps the tasks current while Sanctum is closed, the same
+  way as the calendars, and keeps them encrypted on the device.
+- **Reminders:** Sanctum reminds of due tasks itself, because no other app on the phone knows them.
+
+## 5. Push notifications from Nextcloud
+
+- Notifications of the Nextcloud servers (invitations, shared calendars, assigned tasks) arrive
+  through UnifiedPush and the Web Push of Nextcloud's notifications app (Nextcloud 34 and later),
+  without Google services, so also in the `foss` build.
+- Every kind of notification is shown, not only Talk.
 
 ## After that
 

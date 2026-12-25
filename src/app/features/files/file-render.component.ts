@@ -21,10 +21,14 @@ type RenderKind = 'pdf' | 'docx' | 'xlsx';
 /** Caps PDF rendering so huge documents cannot exhaust memory. */
 const MAX_PDF_PAGES = 50;
 
+/** Decoders for the JBIG2 and JPEG 2000 images in scanned PDFs, copied by angular.json. */
+const PDF_WASM_URL = 'assets/pdf-wasm/';
+
 /**
  * pdf.js relies on Promise.try / Promise.withResolvers, which older Android
- * WebViews lack. This shim is prepended to the worker source (the worker runs
- * in its own realm) and applied on the main thread before pdf.js loads.
+ * WebViews lack; its legacy build does not bring both of them along. This shim
+ * is prepended to the worker source (the worker runs in its own realm) and
+ * applied on the main thread before pdf.js loads.
  */
 const PROMISE_SHIM = `
 if (typeof Promise.withResolvers !== 'function') {
@@ -173,14 +177,16 @@ export class FileRenderComponent implements AfterViewInit, OnChanges {
 
   private async renderPdf(bytes: Uint8Array): Promise<void> {
     this.installPromiseShim();
-    const pdfjs = await import('pdfjs-dist');
+    // The legacy build brings the newest JavaScript built-ins along that the
+    // regular build expects from the WebView.
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     // Load the worker through a Blob with an explicit JS MIME type: the
     // Capacitor WebView serves bundled .mjs assets with a MIME the strict
     // module-worker loader rejects, so pointing workerSrc at the asset fails.
     const worker = await this.createPdfWorker();
     pdfjs.GlobalWorkerOptions.workerPort = worker;
 
-    const loadingTask = pdfjs.getDocument({ data: bytes });
+    const loadingTask = pdfjs.getDocument({ data: bytes, wasmUrl: PDF_WASM_URL });
     try {
       const doc = await loadingTask.promise;
       const pages = Math.min(doc.numPages, MAX_PDF_PAGES);
@@ -189,14 +195,10 @@ export class FileRenderComponent implements AfterViewInit, OnChanges {
         const page = await doc.getPage(n);
         const viewport = page.getViewport({ scale: 1.5 });
         const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
-        if (!context) {
-          continue;
-        }
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         this.host.nativeElement.appendChild(canvas);
-        await page.render({ canvasContext: context, viewport }).promise;
+        await page.render({ canvas, viewport }).promise;
       }
     } finally {
       await loadingTask.destroy();

@@ -35,8 +35,13 @@
               },
               {
                 "glob": "pdf.worker.min.mjs",
-                "input": "node_modules/pdfjs-dist/build",
+                "input": "node_modules/pdfjs-dist/legacy/build",
                 "output": "assets"
+              },
+              {
+                "glob": "{jbig2.wasm,openjpeg.wasm,LICENSE_JBIG2,LICENSE_OPENJPEG,LICENSE_PDFJS_JBIG2,LICENSE_PDFJS_OPENJPEG}",
+                "input": "node_modules/pdfjs-dist/wasm",
+                "output": "assets/pdf-wasm"
               }
             ],
             "styles": ["src/global.scss", "src/theme/variables.scss"],

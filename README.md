@@ -1,9 +1,9 @@
 # Sanctum
 
-Nextcloud on Android in one app, for several accounts at once. Sanctum starts with the calendar: a
-calendar view of all accounts and a sync of their calendars with the Android calendar that runs in
-the background, so that a separate sync app such as DAVx5 is no longer needed. Contacts, files,
-Talk, tasks and notes follow once the calendar works well.
+Nextcloud on Android in one app, for several accounts at once. Sanctum starts with the calendar and
+the tasks: a calendar view of all accounts, a sync of their calendars with the Android calendar that
+runs in the background, so that a separate sync app such as DAVx5 is no longer needed, and the task
+lists of all accounts. Contacts, files, Talk and notes follow once these work well.
 
 Sanctum is built with Ionic 8, Angular 21 and Capacitor 8; the Android parts are native. It is in
 its 0.x line: usable, but changing quickly. What comes next is in the [roadmap](ROADMAP.md), what
@@ -21,13 +21,16 @@ changed in the [changelog](CHANGELOG.md).
   synced in the background, so every calendar app on the phone shows and changes them, also
   offline. Changes are written with `If-Match`, so a newer version on the server is never
   overwritten; a conflict keeps both versions. How it works: [docs/native-sync.md](docs/native-sync.md).
+- **Tasks:** the task lists of all accounts in one list, with subtasks, due dates, priorities and
+  completion; tasks can be created, edited and deleted and are synced with Nextcloud (CalDAV VTODO)
+  while the app is open.
 - **App lock:** optional biometric unlock after a timeout, screenshot protection, and an encrypted
   local cache (SQLCipher).
 - **Languages:** English and German, or the system language.
 - **Design:** the Azentrius design system, dark and light following the device or a choice in the
   settings.
 
-The app already contains first versions of modules for tasks, files, Talk, notes and contacts. They
+The app already contains first versions of modules for files, Talk, notes and contacts. They
 are hidden for now and come back one by one; one setting in
 `src/app/core/modules/app-modules.ts` decides which modules the app shows.
 

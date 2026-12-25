@@ -6,6 +6,7 @@ import { Route, Router, UrlSegment, UrlTree, provideRouter } from '@angular/rout
 import {
   ALL_MODULES,
   APP_MODULES,
+  CALENDAR_ONLY,
   AppModules,
   ENABLED_MODULES,
   moduleGuard,
@@ -27,11 +28,11 @@ afterEach(() => {
 });
 
 describe('ENABLED_MODULES', () => {
-  it('shows only the calendar', () => {
+  it('shows the calendar and the tasks', () => {
     const shown = Object.entries(ENABLED_MODULES)
       .filter(([, enabled]) => enabled)
       .map(([module]) => module);
-    expect(shown).toEqual(['calendar']);
+    expect(shown).toEqual(['calendar', 'tasks']);
   });
 
   it('is what APP_MODULES provides by default', () => {
@@ -54,8 +55,12 @@ describe('moduleGuard', () => {
     expect(runGuard(ENABLED_MODULES, 'calendar')).toBe(true);
   });
 
+  it('lets the tasks match', () => {
+    expect(runGuard(ENABLED_MODULES, 'tasks')).toBe(true);
+  });
+
   it('sends a hidden module to the calendar', () => {
-    const result = runGuard(ENABLED_MODULES, 'tasks');
+    const result = runGuard(CALENDAR_ONLY, 'tasks');
     expect(result).toBeInstanceOf(UrlTree);
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/tabs/calendar');
   });

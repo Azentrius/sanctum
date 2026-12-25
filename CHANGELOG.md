@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Sanctum shows the tasks again, next to the calendar.
+
+- The tasks of all accounts are back: the task lists of every account, with subtasks, due dates,
+  priorities and completion, created, changed and deleted in Sanctum and synced with Nextcloud
+  (CalDAV). The tasks are opened from the button next to the calendar's title.
+- The tasks sync while Sanctum is open, when it comes back to the foreground and on a pull to
+  refresh, as before 0.8.0. A sync in the background and reminders for due tasks come next.
+- Back from the tasks leads to the calendar, which stays the start screen.
+
 ## 0.9.0 – 2026-11-02
 
 On Android, Sanctum syncs the calendars of its accounts with the Android calendar itself, without a

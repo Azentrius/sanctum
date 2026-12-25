@@ -10,7 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonicModule, NavController } from '@ionic/angular';
+import { IonicModule, NavController } from '@ionic/angular/lazy';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 

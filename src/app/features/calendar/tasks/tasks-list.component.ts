@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonicModule, ToastController } from '@ionic/angular';
+import { IonicModule, ToastController } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, combineLatest, firstValueFrom, take, takeUntil } from 'rxjs';
 

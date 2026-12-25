@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { ActionSheetController, IonicModule, NavController, ViewWillEnter } from '@ionic/angular';
+import { ActionSheetController, IonicModule, NavController, ViewWillEnter } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   combineLatest,

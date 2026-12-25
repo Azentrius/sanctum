@@ -15,7 +15,7 @@ import {
   AlertController,
   ToastController,
   ViewWillEnter,
-} from '@ionic/angular';
+} from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, firstValueFrom, take, takeUntil } from 'rxjs';

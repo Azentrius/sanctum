@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonicModule, Platform } from '@ionic/angular';
+import { IonicModule, Platform } from '@ionic/angular/lazy';
 import { App } from '@capacitor/app';
 import { firstValueFrom, take } from 'rxjs';
 

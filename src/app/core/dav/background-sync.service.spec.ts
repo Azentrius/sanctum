@@ -6,7 +6,7 @@ vi.mock('@capacitor/app', () => ({
   App: { addListener },
 }));
 
-vi.mock('@ionic/angular', () => ({
+vi.mock('@ionic/angular/lazy', () => ({
   ToastController: class {
     create = toastCreate;
   },

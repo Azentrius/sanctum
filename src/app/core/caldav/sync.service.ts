@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { Injectable, inject } from '@angular/core';
-import { ToastController } from '@ionic/angular';
+import { ToastController } from '@ionic/angular/lazy';
 import { addDays, addMonths, subMonths } from 'date-fns';
 import { BehaviorSubject, firstValueFrom, map, Observable, take } from 'rxjs';
 

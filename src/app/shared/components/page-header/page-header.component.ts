@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { Component, Input, inject } from '@angular/core';
-import { IonicModule, MenuController } from '@ionic/angular';
+import { IonicModule, MenuController } from '@ionic/angular/lazy';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { APP_MODULES } from '../../../core/modules/app-modules';

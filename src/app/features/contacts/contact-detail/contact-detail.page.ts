@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Browser } from '@capacitor/browser';
-import { IonicModule, AlertController, NavController, ToastController } from '@ionic/angular';
+import { IonicModule, AlertController, NavController, ToastController } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';import { Observable, Subject, takeUntil } from 'rxjs';
 
 import { NextcloudAccount } from '../../../core/accounts/account.model';

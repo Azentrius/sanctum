@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 const toastCreate = vi.hoisted(() => vi.fn());
 
-vi.mock('@ionic/angular', () => ({
+vi.mock('@ionic/angular/lazy', () => ({
   ToastController: class {
     create = toastCreate;
   },
@@ -9,7 +9,7 @@ vi.mock('@ionic/angular', () => ({
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { ToastController } from '@ionic/angular';
+import { ToastController } from '@ionic/angular/lazy';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 
 import { AccountService } from '../accounts/account.service';

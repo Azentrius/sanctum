@@ -5,7 +5,7 @@ the tasks: a calendar view of all accounts, a sync of their calendars with the A
 runs in the background, so that a separate sync app such as DAVx5 is no longer needed, and the task
 lists of all accounts. Contacts, files, Talk and notes follow once these work well.
 
-Sanctum is built with Ionic 8, Angular 21 and Capacitor 8; the Android parts are native. It is in
+Sanctum is built with Ionic 9, Angular 21 and Capacitor 8; the Android parts are native. It is in
 its 0.x line: usable, but changing quickly. What comes next is in the [roadmap](ROADMAP.md), what
 changed in the [changelog](CHANGELOG.md).
 

@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { IonicModule, ViewWillLeave } from '@ionic/angular';
+import { IonicModule, ViewWillLeave } from '@ionic/angular/lazy';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 

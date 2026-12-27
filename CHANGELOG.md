@@ -12,6 +12,8 @@ Sanctum shows the tasks again, next to the calendar.
 - Screen readers get the names of the title and the note, of the switches in events and tasks and of
   the checkboxes in the task list, and they know which language Sanctum is set to.
 - Back from the tasks leads to the calendar, which stays the start screen.
+- An event made, changed or deleted in Sanctum on Android goes to Nextcloud right away. Before,
+  Android decided when, which could take minutes.
 - Screen readers get the names of the server address, the title and the location of an event and of
   the round add buttons, in the language of the app. They only got the placeholder or no name at all.
 

@@ -51,9 +51,9 @@ Nextcloud (CalDAV)  <--  WorkManager job (Kotlin, no WebView)  -->  Android Cale
   for changes and deletions and `If-None-Match: *` for new events. A 412 answer is a conflict:
   the event takes the server's version, the local version is uploaded as a copy, and the user
   decides by deleting one. A listing that is incomplete or fails never leads to local deletions.
-- **Scheduling:** a periodic WorkManager job per account, a run after a local change (through
-  Android's sync framework, also while Sanctum is not running) and a run on request. One sync per
-  account at a time.
+- **Scheduling:** a periodic WorkManager job per account, a run after a local change (started by
+  Sanctum itself for its own changes, by Android's sync framework for those of other calendar apps,
+  also while Sanctum is not running) and a run on request. One sync per account at a time.
 - **Credentials:** the app hands each account's app password to a native store when the user signs
   in or signs in again. It is encrypted with a key in the Android Keystore that does not need the
   user to unlock the app, so the job can run after the first unlock of the device. Nothing reads
@@ -230,8 +230,9 @@ as it was (3d-1), then the new fields of the editor (3d-2).
   screen shows it carries over. All-day dates (midnight UTC in the provider) show on their calendar
   day in any time zone.
 - **Writing** as a calendar app does, not as the sync adapter, so the provider marks each change
-  and the upload of 3c takes it to the server (the sync framework starts it; with Android's
-  automatic sync switched off, the background job does). A single event is changed in its row.
+  and the upload of 3c takes it to the server. The plugin starts a WorkManager job for it right
+  after the write: the sync framework waits at least 30 seconds and, as seen on a Pixel, minutes.
+  A single event is changed in its row.
   For a date of a repeating event, "this event" adds an exception through
   `CONTENT_EXCEPTION_URI` (or changes the exception there is), and deleting it adds a cancelled
   exception, which goes to the server as an `EXDATE`. The provider takes only some columns for a

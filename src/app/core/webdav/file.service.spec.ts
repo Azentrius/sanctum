@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@ionic/angular', () => ({
+vi.mock('@ionic/angular/lazy', () => ({
   AlertController: class {
     create = vi.fn();
   },

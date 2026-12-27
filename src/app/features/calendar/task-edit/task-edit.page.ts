@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { IonicModule, NavController, ToastController } from '@ionic/angular';
+import { IonicModule, NavController, ToastController } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, take } from 'rxjs';
 
@@ -18,6 +18,7 @@ import { TaskService } from '../../../core/caldav/task.service';
 import { ConnectivityService } from '../../../core/connectivity/connectivity.service';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
 import { TranslationService } from '../../../core/i18n/translation.service';
+import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { toLocalDateTimeString } from '../../../utils/timezone.util';
 
 @Component({
@@ -25,7 +26,7 @@ import { toLocalDateTimeString } from '../../../utils/timezone.util';
   templateUrl: './task-edit.page.html',
   styleUrls: ['./task-edit.page.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, TranslatePipe],
+  imports: [CommonModule, ReactiveFormsModule, IonicModule, TranslatePipe, AriaLabelDirective],
 })
 export class TaskEditPage implements OnInit {
   private readonly fb = inject(FormBuilder);

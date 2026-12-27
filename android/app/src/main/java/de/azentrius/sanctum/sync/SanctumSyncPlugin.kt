@@ -3,7 +3,6 @@ package de.azentrius.sanctum.sync
 
 import android.Manifest
 import android.accounts.Account
-import android.content.ContentResolver
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -387,16 +386,15 @@ class SanctumSyncPlugin : Plugin() {
     }
 
     /**
-     * A write from Sanctum's calendar. The sync framework uploads it; when the user switched off
-     * the automatic sync of Android, the background job does.
+     * A write from Sanctum's calendar, uploaded right away by the background job. The sync framework
+     * would upload it too, but it waits at least 30 seconds, often minutes, and not at all when the
+     * user switched off the automatic sync of Android.
      */
     private fun write(call: PluginCall, block: () -> Unit) {
         try {
             block()
-            if (!ContentResolver.getMasterSyncAutomatically()) {
-                for ((_, accountId) in accounts.list()) {
-                    if (accountId != null) scheduler.syncNow(accountId)
-                }
+            for ((_, accountId) in accounts.list()) {
+                if (accountId != null && settings.isEnabled(accountId)) scheduler.uploadNow(accountId)
             }
         } catch (_: ReadOnlyCalendarException) {
             call.reject("The calendar is read-only", "READ_ONLY")

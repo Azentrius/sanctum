@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { IonicModule, AlertController, NavController, ToastController } from '@ionic/angular';
+import { IonicModule, AlertController, NavController, ToastController } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, firstValueFrom, take } from 'rxjs';
 

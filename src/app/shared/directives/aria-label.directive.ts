@@ -3,10 +3,14 @@ import { Directive, ElementRef, Input, OnInit, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
 
-type IonicElement = HTMLElement & { componentOnReady?: () => Promise<unknown> };
+type IonicElement = HTMLElement & {
+  componentOnReady?: () => Promise<unknown>;
+  /** `ion-input`, `ion-textarea` and `ion-searchbar` */
+  getInputElement?: () => Promise<HTMLElement>;
+};
 
 /**
- * Sets `aria-label` on a host element safely for Ionic components.
+ * Sets `aria-label` on the control that takes the focus, safely for Ionic components.
  *
  * Binding `[attr.aria-label]` directly on an `ion-*` element can run while the
  * Stencil component is connected but not yet hydrated (`$lazyInstance$` is
@@ -14,6 +18,10 @@ type IonicElement = HTMLElement & { componentOnReady?: () => Promise<unknown> };
  * instance and throws `Cannot read properties of undefined (reading
  * 'onAriaChanged')`. We defer the write until `componentOnReady()` resolves so
  * the watcher always has a live instance; non-Ionic elements are set directly.
+ *
+ * By then some components have already copied the aria attributes of the host to
+ * their inner control, which they do only once. For those the label goes straight
+ * to the inner control, see `focusedControl()`.
  *
  * Optional `appAiHint` appends `[[aihint:...]]` for Arbigent when
  * `environment.aiHints` is enabled (non-production builds only).
@@ -26,40 +34,41 @@ export class AriaLabelDirective implements OnInit {
   private readonly el = inject<ElementRef<IonicElement>>(ElementRef);
   private value: string | null = null;
   private hint: string | null = null;
-  private ready = false;
+  /** Set as soon as the label can be written. */
+  private control: HTMLElement | null = null;
 
   @Input() set appAriaLabel(value: string | null | undefined) {
     this.value = value ?? null;
-    if (this.ready) {
-      this.write();
-    }
+    this.write();
   }
 
   @Input() set appAiHint(value: string | null | undefined) {
     this.hint = value ?? null;
-    if (this.ready) {
-      this.write();
-    }
+    this.write();
   }
 
   ngOnInit(): void {
     const el = this.el.nativeElement;
-    const onReady = el.componentOnReady;
-    if (typeof onReady === 'function') {
-      onReady.call(el).then(() => {
-        this.ready = true;
-        this.write();
-      });
+    if (typeof el.componentOnReady === 'function') {
+      void el
+        .componentOnReady()
+        .then(() => focusedControl(el))
+        .then((control) => {
+          this.control = control;
+          this.write();
+        });
     } else {
-      this.ready = true;
+      this.control = el;
       this.write();
     }
   }
 
   private write(): void {
-    const el = this.el.nativeElement;
+    if (!this.control) {
+      return;
+    }
     if (this.value == null) {
-      el.removeAttribute('aria-label');
+      this.control.removeAttribute('aria-label');
       return;
     }
 
@@ -67,6 +76,25 @@ export class AriaLabelDirective implements OnInit {
     if (environment.aiHints && this.hint) {
       label = `${label} [[aihint:${this.hint}]]`;
     }
-    el.setAttribute('aria-label', label);
+    this.control.setAttribute('aria-label', label);
   }
+}
+
+/**
+ * The element that needs the label once an Ionic component is ready.
+ *
+ * - `ion-input`, `ion-textarea`, `ion-searchbar`: the native field.
+ * - `ion-fab-button`: the native button in its shadow root (CSS part `native`).
+ * - Everything else: the host. `ion-button` passes later changes on, `ion-toggle`
+ *   takes the focus itself, `ion-select` and `ion-item` name their inner button
+ *   from their visible label and value.
+ */
+async function focusedControl(el: IonicElement): Promise<HTMLElement> {
+  if (typeof el.getInputElement === 'function') {
+    return el.getInputElement();
+  }
+  if (el.localName === 'ion-fab-button') {
+    return el.shadowRoot?.querySelector<HTMLElement>('[part~="native"]') ?? el;
+  }
+  return el;
 }

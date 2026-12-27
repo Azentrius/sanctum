@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { IonicModule, NavController, ToastController, ActionSheetController } from '@ionic/angular';
+import { IonicModule, NavController, ToastController, ActionSheetController } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, take } from 'rxjs';
 

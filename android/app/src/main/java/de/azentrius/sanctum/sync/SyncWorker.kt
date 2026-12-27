@@ -9,7 +9,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Runs the sync of one account in the background, without the app's WebView. Network and server
- * errors are retried with backoff; every other outcome waits for the next run.
+ * errors are retried with backoff; every other outcome waits for the next run. A run for an upload
+ * only syncs when something changed on the device.
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -17,7 +18,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.failure()
         val manual = inputData.getBoolean(KEY_MANUAL, false)
         val outcome = withContext(Dispatchers.IO) {
-            AccountSync.runIfEnabled(applicationContext, accountId, manual)
+            if (inputData.getBoolean(KEY_UPLOAD, false) && !AccountSync.hasLocalChanges(applicationContext, accountId)) {
+                null
+            } else {
+                AccountSync.runIfEnabled(applicationContext, accountId, manual)
+            }
         } ?: return Result.success()
         return if (outcome.code.retry && runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
     }
@@ -25,6 +30,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val KEY_ACCOUNT_ID = "account_id"
         const val KEY_MANUAL = "manual"
+        const val KEY_UPLOAD = "upload"
         private const val MAX_RETRIES = 3
     }
 }

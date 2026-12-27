@@ -6,7 +6,7 @@ const MockAlertController = vi.hoisted(() =>
   },
 );
 
-vi.mock('@ionic/angular', () => ({
+vi.mock('@ionic/angular/lazy', () => ({
   AlertController: MockAlertController,
 }));
 

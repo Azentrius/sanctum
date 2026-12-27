@@ -1,28 +1,19 @@
 # Changelog
 
-## Unreleased
-
-Sanctum shows the tasks again, next to the calendar.
-
-- The tasks of all accounts are back: the task lists of every account, with subtasks, due dates,
-  priorities and completion, created, changed and deleted in Sanctum and synced with Nextcloud
-  (CalDAV). The tasks are opened from the button next to the calendar's title.
-- The tasks sync while Sanctum is open, when it comes back to the foreground and on a pull to
-  refresh, as before 0.8.0. A sync in the background and reminders for due tasks come next.
-- Back from the tasks leads to the calendar, which stays the start screen.
-
-## 0.9.0 – 2026-11-02
+## 0.9.0 – 2026-12-28
 
 On Android, Sanctum syncs the calendars of its accounts with the Android calendar itself, without a
-separate sync app. It also follows the Azentrius design system, has its new icon and brings the
-security fixes of its libraries.
+separate sync app, and it shows the tasks again, next to the calendar. It also follows the Azentrius
+design system, has its new icon and brings the security fixes of its libraries.
 
 - On Android, Sanctum keeps the calendars of all its accounts in the Android calendar and syncs
   them in the background, also while Sanctum is closed: every calendar app and widget on the phone
   shows them, and changes made there, also offline, go to Nextcloud. Sanctum's own calendar shows
   and changes the same events, so it works offline too. The background sync runs every 15 minutes,
-  hourly, every 4 hours or only on request, and right after a change on the phone; single
-  calendars can be left out in "Calendar sync" in the settings.
+  hourly, every 4 hours or only on request; single calendars can be left out in "Calendar sync" in
+  the settings.
+- An event made, changed or deleted in Sanctum goes to Nextcloud right away. For a change made in
+  another calendar app, Android decides when, which can take a few minutes.
 - If an event was changed on the phone and on the server at the same time, the server's version
   applies, and the phone's stays in the calendar as a copy with "(copy)" after its title.
 - The event editor sets the location, the repetition (every day, every weekday, week, month or
@@ -33,6 +24,15 @@ security fixes of its libraries.
   of its own for them, so none comes twice.
 - Every app with calendar access can read these events, as with DAVx5. If DAVx5 already syncs the
   same accounts, switch it off there, or every event appears twice.
+- The tasks of all accounts are back: the task lists of every account, with subtasks, due dates,
+  priorities and completion, created, changed and deleted in Sanctum and synced with Nextcloud
+  (CalDAV). The tasks are opened from the button next to the calendar's title, and back leads to the
+  calendar, which stays the start screen.
+- The tasks sync while Sanctum is open, when it comes back to the foreground and on a pull to
+  refresh, as before 0.8.0. A sync in the background and reminders for due tasks come next.
+- Screen readers get the names of the fields, switches and add buttons in the sign-in, events and
+  tasks and of the checkboxes in the task list, and they know which language Sanctum is set to. They
+  only got the placeholder or no name at all.
 - Colours, type and controls come from the design system: its dark and light themes, DM Sans, pill
   buttons, flat cards and lists, tabs with a line under the selected one, no ripple on touch. The
   calendar views use the same colours.
@@ -45,11 +45,11 @@ security fixes of its libraries.
   its proxy path ([GHSA-rvm3-566m-v7fv](https://github.com/advisories/GHSA-rvm3-566m-v7fv)), and
   Angular 21.2.25 fixes the cross-site scripting through event-handler attributes in translated
   templates ([GHSA-jj27-h5hq-8x99](https://github.com/advisories/GHSA-jj27-h5hq-8x99)). The
-  Capacitor plugins and the other libraries are on their current minor and patch releases.
+  Capacitor plugins and the other libraries were updated as well, and Ionic is on version 9.
 - The web part is built with Angular's application builder (esbuild) instead of webpack, and
   packages nothing used any more are gone: old fonts, test reporters, lint plugins and an icon
-  generator. Together this closes every security advisory that was open for Sanctum's dependencies;
-  most of them concerned build and test tools that never ship in the app.
+  generator. No security advisory is open for the packages that ship in the app; the open ones
+  concern build and test tools only.
 
 ## 0.8.0 – 2026-10-31
 

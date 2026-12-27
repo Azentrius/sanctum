@@ -11,7 +11,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
-import { IonicModule } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 
 import { appendXlsxTable, createSandboxedPreviewFrame } from './file-preview.render';

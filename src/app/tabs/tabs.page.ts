@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
-import { IonicModule, MenuController } from '@ionic/angular';
+import { IonicModule, MenuController } from '@ionic/angular/lazy';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, filter, takeUntil } from 'rxjs';
 

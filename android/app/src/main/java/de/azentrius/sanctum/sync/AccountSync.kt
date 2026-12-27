@@ -132,6 +132,18 @@ internal class AccountSync(
             }
         }
 
+        /** Whether a calendar of the account that syncs has a change the server does not have yet. */
+        fun hasLocalChanges(context: Context, accountId: String): Boolean {
+            if (!hasCalendarPermission(context)) return false
+            val account = SyncAccounts(context).find(accountId) ?: return false
+            val client = context.contentResolver.acquireContentProviderClient(CalendarContract.AUTHORITY) ?: return false
+            return try {
+                LocalCalendars(account, client).pendingChanges() > 0
+            } finally {
+                client.close()
+            }
+        }
+
         fun hasCalendarPermission(context: Context): Boolean =
             listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR).all {
                 ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED

@@ -10,7 +10,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.calendar.EventsContract
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,7 +38,8 @@ import java.util.UUID
  * Sanctum's own calendar writes through [DeviceEvents]: a new event, one date of a series changed
  * and one cancelled, the whole series changed and deleted, and no writes to a read-only calendar;
  * and its editor: location, repetition and reminders, one date with its own, moving a series with
- * that date into another calendar, and a series that no longer repeats.
+ * that date into another calendar, and a series that no longer repeats; and that a change starts its
+ * upload at once.
  */
 @RunWith(AndroidJUnit4::class)
 class NextcloudSyncTest {
@@ -49,6 +52,8 @@ class NextcloudSyncTest {
     private val server = TestServer.fromArguments()
     private val accounts = SyncAccounts(context)
     private val credentials = CredentialStore.forContext(context)
+    private val settings = SyncSettings.forContext(context)
+    private val scheduler = SyncScheduler(context)
 
     private val run = UUID.randomUUID().toString().take(8)
     private val accountId = "ci-$run"
@@ -64,8 +69,10 @@ class NextcloudSyncTest {
 
     @After
     fun tearDown() {
+        scheduler.cancel(accountId)
         accounts.remove(accountId)
         credentials.remove(accountId)
+        settings.forget(accountId)
         server.delete(calendarUrl)
         server.delete(tasksUrl)
         server.delete(otherCalendarUrl)
@@ -345,6 +352,30 @@ class NextcloudSyncTest {
         val left = device.instances(NOVEMBER_FROM, NOVEMBER_TO).filter { it.calendarId == other.id }
         assertEquals(listOf("Club once"), left.map { it.title })
         assertEquals(begin, left.single().begin)
+    }
+
+    /**
+     * The background job starts the upload itself, well before the sync framework would (30 seconds
+     * at the earliest). The job does not trust the certificate made for this run, so what counts is
+     * that its sync ran and ended, not how.
+     */
+    @Test
+    fun startsTheUploadAtOnce(): Unit = runBlocking {
+        server.makeCalendar(calendarUrl, "Sanctum CI", "VEVENT")
+        assertEquals(SyncOutcome.Code.OK, sync().code)
+        val calendarId = checkNotNull(localCalendar(calendarUrl)) { "calendar not on the device" }.id
+        settings.setEnabled(accountId, true)
+        assertFalse("changes before any was made", AccountSync.hasLocalChanges(context, accountId))
+        assertNull(settings.lastOutcome(accountId))
+
+        insertEvent(calendarId, "Phone")
+        assertTrue("change not seen", AccountSync.hasLocalChanges(context, accountId))
+        scheduler.uploadNow(accountId)
+        val outcome = withTimeoutOrNull(20_000) {
+            while (settings.lastOutcome(accountId) == null) delay(100)
+            settings.lastOutcome(accountId)
+        }
+        assertNotNull("no upload within 20 seconds", outcome)
     }
 
     @Test

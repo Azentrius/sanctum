@@ -6,7 +6,7 @@ const fileOpen = vi.hoisted(() => vi.fn());
 const pickFiles = vi.hoisted(() => vi.fn());
 const alertCreate = vi.hoisted(() => vi.fn());
 
-vi.mock('@ionic/angular', () => ({
+vi.mock('@ionic/angular/lazy', () => ({
   AlertController: class {
     create = alertCreate;
   },

@@ -45,7 +45,7 @@ class CalendarSyncAdapterService : Service() {
                 if (!AccountSync.hasCalendarPermission(context)) return
                 val upload = extras.containsKey(ContentResolver.SYNC_EXTRAS_UPLOAD)
                 // Any change in any calendar on the device asks every account to upload
-                if (upload && !hasLocalChanges(account, provider)) return
+                if (upload && !AccountSync.hasLocalChanges(context, accountId)) return
                 val outcome = runBlocking { AccountSync.runIfEnabled(context, accountId, manual = !upload) }
                 if (outcome?.code?.retry == true) SyncScheduler(context).syncNow(accountId)
             } catch (e: Exception) {
@@ -58,8 +58,5 @@ class CalendarSyncAdapterService : Service() {
                 }
             }
         }
-
-        private fun hasLocalChanges(account: Account, provider: ContentProviderClient): Boolean =
-            LocalCalendars(account, provider).pendingChanges() > 0
     }
 }

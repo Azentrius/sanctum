@@ -27,7 +27,8 @@ class WebsiteBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, rea
                 typeCode = Website.TYPE_CUSTOM
                 typeLabel = labeledUrl.label
             } else
-                typeCode = when (url.type?.lowercase()) {
+                // Sanctum: the type is a UrlType since ez-vcard 0.12.3
+                typeCode = when (url.type?.value?.lowercase()) {
                     CustomType.Url.TYPE_HOMEPAGE -> Website.TYPE_HOMEPAGE
                     CustomType.Url.TYPE_BLOG ->     Website.TYPE_BLOG
                     CustomType.Url.TYPE_PROFILE ->  Website.TYPE_PROFILE

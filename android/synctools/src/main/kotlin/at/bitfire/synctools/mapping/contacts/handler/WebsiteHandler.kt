@@ -9,6 +9,7 @@ import android.provider.ContactsContract.CommonDataKinds.Website
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import at.bitfire.synctools.vcard.property.CustomType
+import ezvcard.parameter.UrlType
 import ezvcard.property.Url
 
 object WebsiteHandler: DataRowHandler() {
@@ -21,19 +22,20 @@ object WebsiteHandler: DataRowHandler() {
         val url = Url(values.getAsString(Website.URL) ?: return)
         val labeledUrl = LabeledProperty(url)
 
+        // Sanctum: the type is a UrlType since ez-vcard 0.12.3
         when (values.getAsInteger(Website.TYPE)) {
             Website.TYPE_HOMEPAGE ->
-                url.type = CustomType.Url.TYPE_HOMEPAGE
+                url.type = UrlType.get(CustomType.Url.TYPE_HOMEPAGE)
             Website.TYPE_BLOG ->
-                url.type = CustomType.Url.TYPE_BLOG
+                url.type = UrlType.get(CustomType.Url.TYPE_BLOG)
             Website.TYPE_PROFILE ->
-                url.type = CustomType.Url.TYPE_PROFILE
+                url.type = UrlType.get(CustomType.Url.TYPE_PROFILE)
             Website.TYPE_HOME ->
-                url.type = CustomType.HOME
+                url.type = UrlType.get(CustomType.HOME)
             Website.TYPE_WORK ->
-                url.type = CustomType.WORK
+                url.type = UrlType.get(CustomType.WORK)
             Website.TYPE_FTP ->
-                url.type = CustomType.Url.TYPE_FTP
+                url.type = UrlType.get(CustomType.Url.TYPE_FTP)
             Website.TYPE_CUSTOM ->
                 values.getAsString(Website.LABEL)?.let {
                     labeledUrl.label = it

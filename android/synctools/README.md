@@ -13,9 +13,11 @@ events in the Android calendar (see `docs/native-sync.md`).
   sets the same dependencies.
 - **License:** GNU General Public License version 3 (`LICENSE`), copyright of the DAVx5
   contributors (`AUTHORS`).
-- **Local changes:** one, marked "Sanctum:" in the code. `SystemAwareTimeZoneRegistry` reaches
+- **Local changes:** two, marked "Sanctum:" in the code. `SystemAwareTimeZoneRegistry` reaches
   ical4j's `ZoneRulesProviderImpl` through reflection, because its supertype
   `java.time.zone.ZoneRulesProvider` is not on the Kotlin classpath of compileSdk 36 with AGP 8
-  (DAVx5 builds with AGP 9 and compileSdk 37). It goes once Sanctum moves there. Keep the copy
-  otherwise unchanged; a fix belongs upstream, and an update copies a newer commit's `src/main/`
-  and `opentasks-contract/` over these, applies the change again and changes the commit above.
+  (DAVx5 builds with AGP 9 and compileSdk 37). It goes once Sanctum moves there. `WebsiteBuilder`
+  and `WebsiteHandler` use the class `UrlType`, which ez-vcard 0.12.3 has instead of a string; that
+  goes once DAVx5 moves to this version. Keep the copy otherwise unchanged; a fix belongs upstream,
+  and an update copies a newer commit's `src/main/` and `opentasks-contract/` over these, applies
+  the changes again and changes the commit above.

@@ -72,7 +72,7 @@
     "luxon": "^3.7.2",
     "pdfjs-dist": "^6.5.438",
     "rxjs": "~7.8.0",
-    "tsdav": "^2.5.2",
+    "tsdav": "^2.5.3",
     "tslib": "^2.9.1",
     "uuid": "^14.0.0",
     "xlsx": "npm:@stackline/xlsx@^1.0.3",

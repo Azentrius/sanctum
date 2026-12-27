@@ -10,6 +10,8 @@ Sanctum shows the tasks again, next to the calendar.
 - The tasks sync while Sanctum is open, when it comes back to the foreground and on a pull to
   refresh, as before 0.8.0. A sync in the background and reminders for due tasks come next.
 - Back from the tasks leads to the calendar, which stays the start screen.
+- Screen readers get the names of the server address, the title and the location of an event and of
+  the round add buttons, in the language of the app. They only got the placeholder or no name at all.
 
 ## 0.9.0 – 2026-11-02
 

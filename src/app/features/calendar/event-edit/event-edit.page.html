@@ -46,7 +46,11 @@
 
     <ion-item lines="full">
       <ion-label>{{ 'EVENT.FIELD_ALL_DAY' | translate }}</ion-label>
-      <ion-toggle formControlName="allDay" slot="end"></ion-toggle>
+      <ion-toggle
+        formControlName="allDay"
+        slot="end"
+        [appAriaLabel]="'EVENT.FIELD_ALL_DAY' | translate"
+      ></ion-toggle>
     </ion-item>
 
     <ion-item lines="full">
@@ -205,6 +209,7 @@
       <ion-textarea
         formControlName="description"
         [placeholder]="'EVENT.FIELD_NOTE_PLACEHOLDER' | translate"
+        [appAriaLabel]="'EVENT.FIELD_NOTE' | translate"
         [autoGrow]="true"
         rows="3"
       ></ion-textarea>

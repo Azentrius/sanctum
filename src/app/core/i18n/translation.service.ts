@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
 import { TranslateService } from '@ngx-translate/core';
@@ -11,6 +11,7 @@ const DEFAULT_LANGUAGE = 'de';
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
   private readonly translate = inject(TranslateService);
+  private readonly document = inject(DOCUMENT);
 
   async init(): Promise<void> {
     this.translate.addLangs(SUPPORTED_LANGUAGES);
@@ -26,14 +27,14 @@ export class TranslationService {
     const supported = SUPPORTED_LANGUAGES.includes(lang)
       ? lang
       : DEFAULT_LANGUAGE;
-    this.translate.use(supported);
+    this.apply(supported);
     await Preferences.set({ key: LANGUAGE_KEY, value: supported });
   }
 
   async resetToSystemLanguage(): Promise<void> {
     await Preferences.remove({ key: LANGUAGE_KEY });
     const lang = await this.detectDeviceLanguage();
-    this.translate.use(lang);
+    this.apply(lang);
   }
 
   get currentLanguage(): string {
@@ -51,6 +52,12 @@ export class TranslationService {
 
   get datetimeLocale(): string {
     return this.currentLanguage === 'de' ? 'de-DE' : 'en-GB';
+  }
+
+  /** Screen readers choose their voice by the language of the page. */
+  private apply(lang: string): void {
+    this.translate.use(lang);
+    this.document.documentElement.lang = lang;
   }
 
   private async getSavedLanguage(): Promise<string | null> {

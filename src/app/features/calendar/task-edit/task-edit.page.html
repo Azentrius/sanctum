@@ -22,6 +22,7 @@
       <ion-input
         formControlName="title"
         [placeholder]="'TASK.FIELD_TITLE_PLACEHOLDER' | translate"
+        [appAriaLabel]="'TASK.FIELD_TITLE' | translate"
         autocomplete="off"
       ></ion-input>
     </ion-item>
@@ -61,7 +62,11 @@
 
     <ion-item lines="full">
       <ion-label>{{ 'TASK.FIELD_COMPLETED' | translate }}</ion-label>
-      <ion-toggle formControlName="completed" slot="end"></ion-toggle>
+      <ion-toggle
+        formControlName="completed"
+        slot="end"
+        [appAriaLabel]="'TASK.FIELD_COMPLETED' | translate"
+      ></ion-toggle>
     </ion-item>
 
     <ion-item lines="full">
@@ -101,6 +106,7 @@
       <ion-textarea
         formControlName="description"
         [placeholder]="'TASK.FIELD_NOTE_PLACEHOLDER' | translate"
+        [appAriaLabel]="'TASK.FIELD_NOTE' | translate"
         [autoGrow]="true"
         rows="3"
       ></ion-textarea>

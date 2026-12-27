@@ -78,6 +78,7 @@
         <ion-checkbox
           slot="start"
           [checked]="row.item.task.completed"
+          [appAriaLabel]="row.item.task.title"
           (ionChange)="toggleComplete(row.item.task, $event)"
         ></ion-checkbox>
         <span

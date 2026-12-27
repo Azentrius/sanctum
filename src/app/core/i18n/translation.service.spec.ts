@@ -44,12 +44,21 @@ beforeEach(() => {
   });
   service = TestBed.inject(TranslationService);
   getLanguageCode.mockReset();
+  document.documentElement.lang = '';
 });
 
 describe('TranslationService.setLanguage', () => {
   it('applies a supported language', async () => {
     await service.setLanguage('en');
     expect(translateUse).toHaveBeenCalledWith('en');
+  });
+
+  it('sets the language of the page on every change', async () => {
+    await service.setLanguage('en');
+    expect(document.documentElement.lang).toBe('en');
+
+    await service.setLanguage('de');
+    expect(document.documentElement.lang).toBe('de');
   });
 
   it('falls back to the default for an unsupported language', async () => {
@@ -66,6 +75,7 @@ describe('TranslationService.init', () => {
 
     expect(translateUse).toHaveBeenCalledWith('en');
     expect(prefSet).toHaveBeenCalledWith({ key: 'app_language', value: 'en' });
+    expect(document.documentElement.lang).toBe('en');
   });
 
   it('detects the device language when nothing is saved', async () => {
@@ -85,6 +95,7 @@ describe('TranslationService.resetToSystemLanguage', () => {
 
     expect(prefRemove).toHaveBeenCalledWith({ key: 'app_language' });
     expect(translateUse).toHaveBeenCalledWith('en');
+    expect(document.documentElement.lang).toBe('en');
   });
 });
 

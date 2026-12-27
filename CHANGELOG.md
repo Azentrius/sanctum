@@ -9,6 +9,8 @@ Sanctum shows the tasks again, next to the calendar.
   (CalDAV). The tasks are opened from the button next to the calendar's title.
 - The tasks sync while Sanctum is open, when it comes back to the foreground and on a pull to
   refresh, as before 0.8.0. A sync in the background and reminders for due tasks come next.
+- Screen readers get the names of the title and the note, of the switches in events and tasks and of
+  the checkboxes in the task list, and they know which language Sanctum is set to.
 - Back from the tasks leads to the calendar, which stays the start screen.
 - Screen readers get the names of the server address, the title and the location of an event and of
   the round add buttons, in the language of the app. They only got the placeholder or no name at all.

@@ -24,7 +24,7 @@ test('app lock', async ({ app, page }) => {
 
 for (const [name, plugin, message] of [
   ['storage-unavailable', 'CapacitorSQLite', 'The database does not open'],
-  ['secure-state-recovery', 'SecureStorage', 'Key permanently invalidated'],
+  ['secure-state-recovery', 'SecureStorage', 'key invalidated'],
   ['cert-pin-mismatch', 'DavHttp', 'Certificate pin mismatch'],
 ]) {
   test(`error page ${name}`, async ({ app, page }) => {
@@ -51,7 +51,7 @@ test('calendar views', async ({ app, page }) => {
     ['AGENDA', 'listWeek'],
   ]) {
     await app.step(`${name} view`, async () => {
-      const tab = calendar.getByRole('tab', { name: app.t(`CALENDAR.VIEW_${name}`), exact: true });
+      const tab = page.getByRole('tab', { name: app.t(`CALENDAR.VIEW_${name}`), exact: true });
       await calendar.locator('ion-segment-button').filter({ has: tab }).click();
       await expect(calendar.locator(`.fc-${view}-view`)).toContainText('Dentist');
     });

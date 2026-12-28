@@ -130,6 +130,9 @@ export type DeviceEventScope = 'single' | 'all';
  * Switching a calendar off removes its events from the device. While some were changed on the
  * device and are not uploaded yet, it fails with the code `PENDING_CHANGES`, unless
  * `discardChanges` is set.
+ *
+ * `setCalendarSync` waits for a running sync of the account, `removeAccount` stops it. Meanwhile other
+ * calls go on; these two and `registerAccount` take effect in the order they were made.
  */
 export interface SanctumSyncPlugin {
   getAvailability(): Promise<{ available: boolean; version: number }>;

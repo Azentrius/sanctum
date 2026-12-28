@@ -12,6 +12,12 @@ import at.bitfire.dav4jvm.ktor.exception.UnauthorizedException
 import de.azentrius.sanctum.CertPinStore
 import de.azentrius.sanctum.LocalNetwork
 import io.ktor.http.Url
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
@@ -72,6 +78,8 @@ internal class AccountSync(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // A sync that was stopped may end with an error of its connection
+            currentCoroutineContext().ensureActive()
             val code = when {
                 LocalNetwork.causes(context, account.serverUrl, e) -> SyncOutcome.Code.LOCAL_NETWORK
                 else -> codeOf(e)
@@ -103,17 +111,27 @@ internal class AccountSync(
         /** One sync per account at a time: periodic runs, "sync now" and switches wait for each other. */
         private val locks = ConcurrentHashMap<String, Mutex>()
 
-        /** Accounts whose sync runs right now in this process, also outside WorkManager. */
-        private val active = ConcurrentHashMap.newKeySet<String>()
+        /** The syncs that run right now in this process, by account, also outside WorkManager. */
+        private val active = ConcurrentHashMap<String, Job>()
 
+        /** Waits for a running sync of the account; who waits first goes first. */
         suspend fun <T> withAccountLock(accountId: String, block: suspend () -> T): T =
             locks.getOrPut(accountId) { Mutex() }.withLock { block() }
 
-        fun isActive(accountId: String): Boolean = accountId in active
+        fun isActive(accountId: String): Boolean = active.containsKey(accountId)
+
+        /**
+         * Stops the running sync of an account, also while it waits for the server. It holds the
+         * lock of the account until it has ended. Switch the sync of the account off before, or a
+         * sync that is just starting may be missed.
+         */
+        fun stop(accountId: String) {
+            active[accountId]?.cancel()
+        }
 
         /**
          * Syncs an account if its sync is switched on, and stores how it ended. Returns null when
-         * it did not run. Shared by the background job and the sync adapter.
+         * it did not run or was stopped. Shared by the background job and the sync adapter.
          *
          * A rejected app password stays rejected until the user signs in again (which clears the
          * outcome); trying on every run would only feed the server's brute-force protection, so
@@ -124,17 +142,33 @@ internal class AccountSync(
             if (!settings.isEnabled(accountId)) return null
             if (!manual && settings.lastOutcome(accountId)?.code == SyncOutcome.Code.AUTH) return null
             return withAccountLock(accountId) {
-                // Switched off while waiting for the lock
-                if (!settings.isEnabled(accountId)) return@withAccountLock null
-                SyncAccounts(context).find(accountId)?.let { SyncFramework.enableUploads(it) }
-                active += accountId
-                try {
-                    AccountSync(context).run(accountId).also { settings.setLastOutcome(accountId, it) }
-                } finally {
-                    active -= accountId
+                stoppable(accountId) {
+                    if (settings.isEnabled(accountId)) {
+                        SyncAccounts(context).find(accountId)?.let { SyncFramework.enableUploads(it) }
+                        AccountSync(context).run(accountId).also { settings.setLastOutcome(accountId, it) }
+                    } else {
+                        // Switched off while waiting for the lock
+                        null
+                    }
                 }
             }
         }
+
+        /** Runs a sync that [stop] can end; null when it did. */
+        private suspend fun stoppable(accountId: String, sync: suspend () -> SyncOutcome?): SyncOutcome? =
+            coroutineScope {
+                // Known to stop() before it looks whether the account still syncs
+                val job = async(start = CoroutineStart.LAZY) { sync() }
+                active[accountId] = job
+                job.invokeOnCompletion { active.remove(accountId, job) }
+                try {
+                    job.await()
+                } catch (_: CancellationException) {
+                    // Not stop(), but the background job or the sync adapter itself was cancelled
+                    ensureActive()
+                    null
+                }
+            }
 
         /** Whether a calendar of the account that syncs has a change the server does not have yet. */
         fun hasLocalChanges(context: Context, accountId: String): Boolean {

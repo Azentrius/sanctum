@@ -179,6 +179,7 @@ export const test = base.extend({
       },
     );
     await use(app);
+    expect(app.problems, 'errors at the end of the test').toEqual([]);
   },
 });
 

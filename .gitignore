@@ -17,6 +17,9 @@ log.txt
 /.versions
 /coverage
 
+# Browser test
+/test-results
+
 # Capacitor Preferences local state: contains real account access tokens, never commit
 CapacitorStorage.xml
 

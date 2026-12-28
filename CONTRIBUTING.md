@@ -26,7 +26,8 @@ npm run build
 
 The `test` workflow runs these on every push and pull request; its job `android` builds both
 flavors and checks that the `foss` APK contains no Google Play services or Firebase. Both jobs have
-to be green before a merge.
+to be green before a merge. The job `browser` goes through the web build like a user, see
+[Browser test](README.md#browser-test).
 
 ## Requirements for a change
 

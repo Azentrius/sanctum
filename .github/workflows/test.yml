@@ -40,6 +40,49 @@ jobs:
         run: npm run test:scripts
       - name: Web build
         run: npm run build
+      - name: Hand the web build to the browser test
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanctum-web
+          retention-days: 1
+          if-no-files-found: error
+          path: www/
+
+  # Opens the web build in Chromium and goes through every page and editor like a user, see e2e/.
+  browser:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Get the web build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sanctum-web
+          path: www
+      # Only Chromium. The runner has the libraries it needs, so nothing comes from the Ubuntu mirror.
+      - name: Install Chromium
+        run: |
+          install() { timeout --kill-after=10 120 npx playwright install --only-shell chromium; }
+          install || install
+      - name: Browser test
+        run: npm run test:browser
+      - name: Keep the screenshots, the accessibility findings and the traces of failures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanctum-browser-test
+          retention-days: 14
+          if-no-files-found: ignore
+          path: test-results/
 
   # Both Android flavors as debug APKs, the JVM unit tests, and the check that foss has no Google code.
   android:

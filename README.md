@@ -62,6 +62,7 @@ npm run lint
 npm test               # unit tests (Vitest through Angular's unit-test builder), watch mode
 npm run test:ci        # unit tests once, with a coverage summary
 npm run test:scripts   # tests of the Node scripts in scripts/
+npm run test:browser   # goes through the web build in www/ with Chromium, see below
 ```
 
 In the browser, CalDAV and Login Flow requests go through a development proxy
@@ -72,6 +73,24 @@ not pass request bodies of methods like `PROPFIND` and `REPORT` reliably.
 Unit tests live next to the code as `*.spec.ts`. Angular's runner does not allow `vi.mock()` for
 relative imports; use `TestBed` providers there. Packages such as `@capacitor/core` can still be
 mocked with `vi.mock()`.
+
+### Browser test
+
+The job `browser` opens the finished web build in Chromium, in a window as small as a phone and in
+German and English, and uses it like a person would: `e2e/` with Playwright.
+
+- **Covered:** sign-in, app lock and the error pages; the calendar as month, week, day and agenda; new
+  and existing events with date dialog, repetition and reminder; tasks with their due date; the
+  settings menu and every page it offers. After each step the page has to answer within five seconds,
+  without an error in the console, a request to another address or anything wider than the window.
+- **Not covered:** everything native on Android, such as the calendar provider, the sync, the
+  notifications and the fingerprint. `e2e/phone.mjs` stands in for the native plugins and answers with
+  made-up data from `e2e/sample-data.mjs`, so a changed plugin has to be changed there too. The job
+  `sync` tests the real sync on an emulator.
+
+The artifact `sanctum-browser-test` of a run has a screenshot of each page, the accessibility findings
+of axe-core and a trace of each failure (`npx playwright show-trace trace.zip`). To run the test on
+your computer: `npm run build`, `npx playwright install --only-shell chromium`, `npm run test:browser`.
 
 ## Contributing and security
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The settings button on the tasks page opens the settings menu. It opened behind the page, so nothing
+  seemed to happen.
+- The choices in events and tasks, such as calendar, repetition or priority, show "Cancel" in the
+  language of the app.
+- The buttons of the task lists above the tasks keep their full name. With several lists they were
+  squeezed and cut off.
+
 ## 0.9.0 – 2026-12-28
 
 On Android, Sanctum syncs the calendars of its accounts with the Android calendar itself, without a

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+:host {
+  display: contents;
+}
+
 .version-item {
   --background: transparent;
   text-align: center;

@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { IonicModule } from '@ionic/angular/lazy';
+import { TranslatePipe } from '@ngx-translate/core';
+import { filter, map } from 'rxjs';
+
+import { environment } from '../../../../environments/environment';
+import { BiometricService } from '../../../core/auth/biometric.service';
+import { NativeSyncAccountsService } from '../../../core/native-sync/native-sync-accounts.service';
+import { PrivacyScreenService } from '../../../core/privacy/privacy-screen.service';
+import { AriaLabelDirective } from '../../directives/aria-label.directive';
+import { isSettingsMenuAvailable } from './settings-menu.helpers';
+
+/**
+ * The settings menu behind the gear in the page headers. It sits next to the root outlet
+ * (`main-content` in app.component.html), not inside a page: the menu of a page further down in the
+ * stack would open unseen behind the page on top. Screens before sign-in and unlock have no menu,
+ * so it is off there.
+ */
+@Component({
+  selector: 'app-settings-menu',
+  templateUrl: './settings-menu.component.html',
+  styleUrls: ['./settings-menu.component.scss'],
+  standalone: true,
+  imports: [IonicModule, TranslatePipe, RouterModule, AriaLabelDirective],
+})
+export class SettingsMenuComponent {
+  readonly appVersion = environment.appVersion;
+  readonly buildDate = environment.buildDate;
+
+  appLockEnabled = false;
+  preventScreenshotsEnabled = true;
+  securityStatusLoading = true;
+
+  /** The calendar sync with the Android calendar exists only in the Android app. */
+  readonly nativeSyncAvailable = inject(NativeSyncAccountsService).isAvailable();
+
+  readonly available = toSignal(
+    inject(Router).events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => isSettingsMenuAvailable(event.urlAfterRedirects)),
+    ),
+    { initialValue: false },
+  );
+
+  private readonly biometric = inject(BiometricService);
+  private readonly privacyScreen = inject(PrivacyScreenService);
+
+  get securityStatusKey(): string {
+    return this.appLockEnabled
+      ? 'SETTINGS.SECURITY_STATUS_ON'
+      : 'SETTINGS.SECURITY_STATUS_OFF';
+  }
+
+  get privacyStatusKey(): string {
+    return this.preventScreenshotsEnabled
+      ? 'settings.privacy.statusOn'
+      : 'settings.privacy.statusOff';
+  }
+
+  /** Runs whenever the menu opens. */
+  async loadSecurityStatus(): Promise<void> {
+    this.securityStatusLoading = true;
+    this.appLockEnabled = await this.biometric.isAppLockEnabled();
+    this.preventScreenshotsEnabled = await this.privacyScreen.isPreventScreenshotsEnabled();
+    this.securityStatusLoading = false;
+  }
+}

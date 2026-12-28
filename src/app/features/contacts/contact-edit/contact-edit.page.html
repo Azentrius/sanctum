@@ -179,6 +179,7 @@
         labelPlacement="stacked"
         formControlName="accountId"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
         (ionChange)="onAccountChange()"
       >
         @for (account of activeAccounts; track account.id) {
@@ -195,6 +196,7 @@
         labelPlacement="stacked"
         formControlName="addressBookId"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
       >
         @for (book of addressBooksForSelectedAccount(); track book.id) {
         <ion-select-option [value]="book.id">{{ book.displayName }}</ion-select-option>

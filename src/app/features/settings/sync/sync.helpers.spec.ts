@@ -80,6 +80,7 @@ describe('sync helpers', () => {
       'permission',
       'certificate',
       'network',
+      'local_network',
       'server',
       'error',
     ] as const;

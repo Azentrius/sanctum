@@ -2,6 +2,7 @@
 import { Capacitor } from '@capacitor/core';
 import { assertDavUrlAllowed } from './dav-url-policy';
 import { DavHttp } from './dav-http.plugin';
+import { notifyIfLocalNetworkBlocked } from '../local-network/local-network.hook';
 import { notifyCertPinTransportError } from '../security/cert-pin-transport.hook';
 import { isCertPinMismatchError } from '../security/cert-pin.util';
 
@@ -37,6 +38,7 @@ export function getNativeFetch(): typeof fetch | undefined {
       if (isCertPinMismatchError(error)) {
         notifyCertPinTransportError(error, url);
       }
+      notifyIfLocalNetworkBlocked(error);
       const message = error instanceof Error ? error.message : String(error);
       throw new TypeError(`Network request failed: ${message}`);
     }

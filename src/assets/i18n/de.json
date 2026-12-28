@@ -494,6 +494,12 @@
     "KIND_NOTE": "Notiz",
     "KIND_FILE": "Datei"
   },
+  "LOCAL_NETWORK": {
+    "TITLE": "Server im Heimnetz",
+    "BODY": "Deine Nextcloud steht in deinem Heimnetz. Unter Android 17 brauchen Apps dafür eine Berechtigung, und Android fragt nach Geräten in der Nähe. Sanctum nutzt sie nur für die Verbindung zu deinem Server.",
+    "CONTINUE": "Weiter",
+    "DENIED": "Sanctum darf deinen Server im Heimnetz nicht erreichen. Du kannst „Geräte in der Nähe“ in den Android-Einstellungen für Sanctum erlauben."
+  },
   "NATIVE_SYNC": {
     "TITLE": "Kalender-Sync",
     "INTRO": "Sanctum legt die Kalender deiner Konten im Android-Kalender ab und zeigt sie von dort. So zeigen auch andere Kalender-Apps und Widgets deine Termine. Der Sync läuft im Hintergrund, auch wenn Sanctum geschlossen ist. Einzelne Kalender kannst du auslassen.",
@@ -504,6 +510,7 @@
     "PERMISSION_HINT": "Sanctum braucht Zugriff auf den Android-Kalender, um deine Kalender dort abzulegen.",
     "PERMISSION_GRANT": "Erlauben",
     "PERMISSION_DENIED": "Kein Kalenderzugriff. Du kannst ihn in den Android-Einstellungen für Sanctum erlauben.",
+    "LOCAL_NETWORK_HINT": "Dein Server steht im Heimnetz, und Android lässt Sanctum dort nicht zu ihm.",
     "INTERVAL": "Synchronisieren",
     "INTERVAL_15": "Alle 15 Minuten",
     "INTERVAL_60": "Stündlich",
@@ -527,6 +534,7 @@
       "PERMISSION": "Kein Kalenderzugriff ({{time}}).",
       "CERTIFICATE": "Das Zertifikat des Servers hat sich geändert ({{time}}). Öffne Sanctum, um es zu prüfen.",
       "NETWORK": "Keine Verbindung zum Server ({{time}}). Sanctum versucht es erneut.",
+      "LOCAL_NETWORK": "Kein Zugriff auf das Heimnetz ({{time}}).",
       "SERVER": "Der Server hatte ein Problem ({{time}}). Sanctum versucht es erneut.",
       "ERROR": "Der Sync ist fehlgeschlagen ({{time}})."
     }

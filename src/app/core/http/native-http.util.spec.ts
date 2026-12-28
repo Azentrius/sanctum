@@ -11,6 +11,7 @@ vi.mock('@capacitor/core', () => ({
 
 import type { HttpOptions } from '@capacitor/core';
 
+import { LOCAL_NETWORK_BLOCKED_CODE, registerLocalNetworkHook } from '../local-network/local-network.hook';
 import { CERT_PIN_MISMATCH_CODE } from '../security/cert-pin.error';
 import { registerCertPinTransportHook } from '../security/cert-pin-transport.hook';
 import { nativeHttpRequest, normalizeNativeHttpOptions } from './native-http.util';
@@ -85,6 +86,18 @@ describe('nativeHttpRequest', () => {
       nativeHttpRequest({ url: 'https://cloud.example.com/login', method: 'GET' }),
     ).rejects.toEqual(mismatch);
     expect(hook).toHaveBeenCalledWith(mismatch, 'https://cloud.example.com/login');
+  });
+
+  it('reports a request that failed at the closed local network', async () => {
+    const hook = vi.fn();
+    registerLocalNetworkHook(hook);
+    const blocked = { code: LOCAL_NETWORK_BLOCKED_CODE, message: 'No access' };
+    certPinRequest.mockRejectedValue(blocked);
+
+    await expect(
+      nativeHttpRequest({ url: 'https://cloud.example.com/login', method: 'GET' }),
+    ).rejects.toEqual(blocked);
+    expect(hook).toHaveBeenCalledTimes(1);
   });
 
   it('uses CapacitorHttp on web', async () => {

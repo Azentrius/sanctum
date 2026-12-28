@@ -14,6 +14,12 @@
 - Ticking off a task shows a short message with its title, as the task leaves the list right away.
 - The settings menu shows the state of the app lock and of the screenshot protection below the entry.
   Next to it, the entry was cut off.
+- On phones with Android 17, Sanctum asks for access when your Nextcloud is in your home network.
+  Android keeps apps out of the local network otherwise, and its question speaks of nearby devices.
+  Without the access, the calendar sync says why it stops, and its settings offer to allow it.
+- The round button and the end of long pages no longer lie under the navigation bar of the phone.
+- The app passwords move to a new store on the first start. Going back to 0.9.0 after that needs a
+  new sign-in.
 - With a screen reader such as TalkBack:
   - A task can be ticked off. Its checkbox and the button that opens it are two separate controls.
   - Events in the month, week and day view are one stop each, with title, day, time and calendar,

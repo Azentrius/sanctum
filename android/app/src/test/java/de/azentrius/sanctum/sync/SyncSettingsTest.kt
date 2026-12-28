@@ -54,6 +54,16 @@ class SyncSettingsTest {
     }
 
     @Test
+    fun `keeps every outcome under its own name`() {
+        for (code in SyncOutcome.Code.entries) {
+            val outcome = SyncOutcome(1_700_000_000_000, code)
+            assertEquals(outcome, SyncOutcome.decode(outcome.encode()))
+        }
+        assertEquals("local_network", SyncOutcome.Code.LOCAL_NETWORK.wire)
+        assertFalse(SyncOutcome.Code.LOCAL_NETWORK.retry)
+    }
+
+    @Test
     fun `keeps the last outcome per account`() {
         val outcome = SyncOutcome(1_700_000_000_000, SyncOutcome.Code.NETWORK, 0)
         settings.setLastOutcome("a", outcome)

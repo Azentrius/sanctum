@@ -12,6 +12,7 @@ import {
 } from './app.helpers';
 import { BiometricService } from './core/auth/biometric.service';
 import { BackgroundSyncService } from './core/dav/background-sync.service';
+import { LocalNetworkService } from './core/local-network/local-network.service';
 import { APP_MODULES } from './core/modules/app-modules';
 import { NativeSyncAccountsService } from './core/native-sync/native-sync-accounts.service';
 import { StorageUnavailableService } from './core/storage/storage-unavailable.service';
@@ -50,6 +51,8 @@ export class AppComponent implements OnInit {
   private readonly nativeSync = inject(NativeSyncAccountsService);
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
+  /** Only has to exist: it asks for access when a request fails at the closed local network. */
+  private readonly localNetwork = inject(LocalNetworkService);
 
   ngOnInit(): void {
     this.zone.runOutsideAngular(() => {

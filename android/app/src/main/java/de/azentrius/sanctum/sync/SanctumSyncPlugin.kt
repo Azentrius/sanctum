@@ -15,6 +15,7 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
+import de.azentrius.sanctum.LocalNetwork
 import kotlinx.coroutines.runBlocking
 
 private const val CALENDAR = "calendar"
@@ -142,7 +143,8 @@ class SanctumSyncPlugin : Plugin() {
     }
 
     /**
-     * Everything the sync settings show: the interval, whether calendar access is granted, and per
+     * Everything the sync settings show: the interval, whether calendar access is granted, whether
+     * the last sync of an account failed because Android keeps Sanctum out of the local network, and per
      * account whether a sync runs, how the last one ended and its calendars.
      */
     @PluginMethod
@@ -184,6 +186,7 @@ class SanctumSyncPlugin : Plugin() {
             val result = JSObject()
             result.put("intervalMinutes", settings.intervalMinutes)
             result.put("permission", permission)
+            result.put("localNetworkBlocked", LocalNetwork.isRestricted(context) && hasLocalNetworkOutcome())
             result.put("accounts", list)
             call.resolve(result)
         } catch (e: Exception) {
@@ -485,6 +488,11 @@ class SanctumSyncPlugin : Plugin() {
             }
         }
         return true
+    }
+
+    /** Whether the last sync of an account ended at the closed local network. */
+    private fun hasLocalNetworkOutcome(): Boolean = accounts.list().any { (_, accountId) ->
+        accountId != null && settings.lastOutcome(accountId)?.code == SyncOutcome.Code.LOCAL_NETWORK
     }
 
     private fun hasCalendarPermission(): Boolean =

@@ -77,6 +77,7 @@ internal class LocalAddressBooks(
      */
     private fun move(from: Account, name: String, url: String) {
         val old = open(from)
+        ContactMarks.keep(old)
         val target = create(name, url).addressBookAccount
         val batch = ContactsBatchOperation(storage)
         old.updateGroups(

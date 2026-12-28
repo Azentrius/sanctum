@@ -218,13 +218,21 @@ class ContactsSyncTest {
         assertEquals(contacts, contacts(bookUrl))
         assertSync(changes = 0)
 
-        // A favourite is the user's own mark: it stays
-        val contactId = checkNotNull(rawContact(anna, RawContacts.CONTACT_ID)).toLong()
-        val contactUri = ContentUris.withAppendedId(Contacts.CONTENT_URI, contactId)
-        resolver.update(contactUri, contentValuesOf(Contacts.STARRED to 1), null, null)
-        syncOk()
-        assertEquals("1", rawContact(anna, RawContacts.STARRED))
+        // A favourite and a ringtone are only on the phone: they stay, also when the contact changes on
+        // the server, until the user takes them away
+        val ringtone = "content://settings/system/ringtone"
+        assertEquals(1, setMarks(anna, starred = 1, ringtone = ringtone))
         assertSync(changes = 0)
+        assertEquals(listOf("1", ringtone), marks(anna))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler", "TEL:+49 30 1111"))
+        assertSync(changes = 1)
+        assertEquals("Anna Adler", contacts(bookUrl)["anna.vcf"])
+        assertEquals(listOf("1", ringtone), marks(anna))
+        assertEquals(1, setMarks(anna, starred = 0, ringtone = null))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt", "TEL:+49 30 1111"))
+        assertSync(changes = 1)
+        assertEquals(listOf("0", null), marks(anna))
+        assertMarkedReadOnly(bookUrl)
 
         // A contact an app adds in spite of everything is not lost
         val name = checkNotNull(accountOf(bookUrl)).name
@@ -348,6 +356,20 @@ class ContactsSyncTest {
 
     private fun rawContact(id: Long, column: String): String? =
         query(ContentUris.withAppendedId(RawContacts.CONTENT_URI, id), arrayOf(column), null, null).singleOrNull()?.get(0)
+
+    /** The contact a person sees, which the provider merges from raw contacts. */
+    private fun mergedContact(rawContactId: Long): Uri =
+        ContentUris.withAppendedId(Contacts.CONTENT_URI, checkNotNull(rawContact(rawContactId, RawContacts.CONTACT_ID)).toLong())
+
+    private fun setMarks(rawContactId: Long, starred: Int, ringtone: String?): Int = resolver.update(
+        mergedContact(rawContactId),
+        contentValuesOf(Contacts.STARRED to starred, Contacts.CUSTOM_RINGTONE to ringtone),
+        null,
+        null,
+    )
+
+    private fun marks(rawContactId: Long): List<String?> =
+        query(mergedContact(rawContactId), arrayOf(Contacts.STARRED, Contacts.CUSTOM_RINGTONE), null, null).single()
 
     /** Rows of raw contacts and groups under an account name, also deleted ones. */
     private fun rowCount(accountName: String): Int {

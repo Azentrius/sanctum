@@ -56,9 +56,10 @@ internal class ContactDownload(
     /**
      * Undoes what apps did to downloaded contacts and groups. A changed or deleted contact loses its
      * ETag or its row, and a listing of the whole address book then fetches it again. Contacts and
-     * groups an app added are left alone; they have no source id.
+     * groups an app added are left alone; they have no source id, and so are favourites ([ContactMarks]).
      */
     override suspend fun prepare() {
+        ContactMarks.keep(book)
         val changedGroups = book.countGroups(CHANGED_GROUP, null) > 0
         val deletedGroups = book.countGroups(DELETED, null) > 0
         val changedContacts = book.countRawContacts("$CHANGED AND $DOWNLOADED", null) > 0

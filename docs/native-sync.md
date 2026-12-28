@@ -364,7 +364,10 @@ How 3e-1 is built:
 - **Read-only until 3e-2:** the sync adapter of the address books does not support uploads and names no
   fields to edit, so contacts apps offer neither editing nor these accounts for new contacts; the
   rows are marked read-only as well. What an app changes or deletes anyway is undone by the next sync;
-  a contact an app adds anyway stays on the phone. A favourite stays, it is only on the phone.
+  a contact an app adds anyway stays on the phone.
+- **Favourites and ringtones** are only on the phone and stay there (`ContactMarks`): the provider keeps
+  them at the merged contact but not in read-only raw contacts, from which it works them out again when
+  a contact changes. So each sync copies them there first.
 - **Permission:** contacts and calendars are independent. Without calendar access only the address
   books sync, without contacts access only the calendars. An error in one part does not hold up the
   other, unless the server cannot be reached or rejects the password; the first error is what the

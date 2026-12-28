@@ -38,4 +38,33 @@ describe('texts Ionic brings along', () => {
       offenders('ion-select', (tag) => /interface="popover"|\[cancelText\]=/.test(tag)),
     ).toEqual([]);
   });
+
+  it('are translated on the back button', () => {
+    expect(offenders('ion-back-button', (tag) => tag.includes('[appAriaLabel]='))).toEqual([]);
+  });
+
+  it('are translated in the date picker', () => {
+    expect(offenders('ion-datetime', (tag) => tag.includes('appDatetimeNames'))).toEqual([]);
+  });
+});
+
+/** What screen readers need and nobody notices missing on the screen. */
+describe('names and roles for screen readers', () => {
+  it('make every page title a heading, which takes the focus on a new page', () => {
+    expect(
+      offenders('ion-title', (tag) => tag.includes('role="heading"') && tag.includes('aria-level="1"')),
+    ).toEqual([]);
+  });
+
+  it('say what a date is for', () => {
+    expect(
+      offenders('ion-datetime-button', (tag) => tag.includes('[appDatetimeButtonLabel]=')),
+    ).toEqual([]);
+  });
+
+  it('say whether a calendar or list is shown', () => {
+    expect(
+      offenders('ion-chip', (tag) => !tag.includes('(click)=') || tag.includes('[attr.aria-checked]=')),
+    ).toEqual([]);
+  });
 });

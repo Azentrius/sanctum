@@ -4,11 +4,12 @@
   contentId="main-content"
   side="end"
   [disabled]="!available()"
+  [appAriaLabel]="'SETTINGS.TITLE' | translate"
   (ionWillOpen)="loadSecurityStatus()"
 >
   <ion-header>
     <ion-toolbar>
-      <ion-title>{{ 'SETTINGS.TITLE' | translate }}</ion-title>
+      <ion-title role="heading" aria-level="1">{{ 'SETTINGS.TITLE' | translate }}</ion-title>
       <ion-buttons slot="end">
         <ion-menu-toggle>
           <ion-button fill="clear" [appAriaLabel]="'APP.CLOSE' | translate">
@@ -108,7 +109,7 @@
           button
           routerLink="/tabs/settings/security"
           routerDirection="forward"
-          [appAriaLabel]="'SETTINGS.SECTION_SECURITY' | translate"
+          [appAriaLabel]="withStatus('SETTINGS.SECTION_SECURITY' | translate, securityStatusKey | translate)"
           appAiHint="Settings menu: open security and app lock options"
         >
           <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
@@ -122,7 +123,7 @@
           button
           routerLink="/tabs/settings/security"
           routerDirection="forward"
-          [appAriaLabel]="'settings.privacy.preventScreenshots' | translate"
+          [appAriaLabel]="withStatus('settings.privacy.preventScreenshots' | translate, privacyStatusKey | translate)"
           appAiHint="Settings menu: open screenshot protection options"
         >
           <ion-icon slot="start" name="eye-off-outline"></ion-icon>

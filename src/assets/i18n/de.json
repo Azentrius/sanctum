@@ -31,7 +31,9 @@
     "ACCESS_DENIED": "Kein Kalenderzugriff. Du kannst ihn in den Android-Einstellungen für Sanctum erlauben.",
     "TITLE": "Kalender",
     "TODAY": "Heute",
-    "NEW_EVENT": "Termin",
+    "NEW_EVENT": "Neuer Termin",
+    "EVENT_IN": "Kalender {{calendar}}",
+    "EVENT_SPAN": "{{from}} bis {{to}}",
     "SYNC": "Sync",
     "SYNCING": "Synchronisiere…",
     "SYNC_DONE": "Sync abgeschlossen",
@@ -321,7 +323,8 @@
     "SYNC_FAILED": "Aufgaben-Sync fehlgeschlagen",
     "EMPTY_TITLE": "Noch keine Aufgaben",
     "EMPTY_HINT": "Lege eine Aufgabenliste in Nextcloud Tasks an und tippe auf +.",
-    "LIST_NOT_FOUND": "Aufgabenliste nicht gefunden."
+    "LIST_NOT_FOUND": "Aufgabenliste nicht gefunden.",
+    "TASK_DUE": "{{title}}, fällig {{due}}"
   },
   "TASK": {
     "NEW_TITLE": "Neue Aufgabe",
@@ -345,6 +348,21 @@
     "UPDATED": "Aufgabe aktualisiert",
     "DELETED": "Aufgabe gelöscht",
     "ACTION_FAILED": "Aktion fehlgeschlagen."
+  },
+  "DATETIME": {
+    "SHOW_YEARS": "Monat und Jahr wählen",
+    "HIDE_YEARS": "Auswahl von Monat und Jahr schließen",
+    "PREVIOUS_MONTH": "Voriger Monat",
+    "NEXT_MONTH": "Nächster Monat",
+    "DATE": "Datum",
+    "DAY": "Tag",
+    "MONTH": "Monat",
+    "YEAR": "Jahr",
+    "HOUR": "Stunde",
+    "MINUTE": "Minute",
+    "DAY_PERIOD": "Tageshälfte",
+    "TODAY": "heute",
+    "SELECTED": "ausgewählt"
   },
   "COMMON": {
     "APP": "App",

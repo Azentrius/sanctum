@@ -80,11 +80,19 @@ export class AriaLabelDirective implements OnInit {
   }
 }
 
+/** Components that copy the label of their host only while they load: the CSS part to name instead. */
+const NAMED_PARTS: Readonly<Record<string, string>> = {
+  'ion-fab-button': 'native',
+  'ion-back-button': 'native',
+  'ion-modal': 'content',
+};
+
 /**
  * The element that needs the label once an Ionic component is ready.
  *
  * - `ion-input`, `ion-textarea`, `ion-searchbar`: the native field.
- * - `ion-fab-button`: the native button in its shadow root (CSS part `native`).
+ * - `ion-fab-button`, `ion-back-button`: the native button in the shadow root.
+ * - `ion-modal`: the element with the role `dialog` in the shadow root.
  * - Everything else: the host. `ion-button` passes later changes on, `ion-toggle`
  *   takes the focus itself, `ion-select` and `ion-item` name their inner button
  *   from their visible label and value.
@@ -93,8 +101,6 @@ async function focusedControl(el: IonicElement): Promise<HTMLElement> {
   if (typeof el.getInputElement === 'function') {
     return el.getInputElement();
   }
-  if (el.localName === 'ion-fab-button') {
-    return el.shadowRoot?.querySelector<HTMLElement>('[part~="native"]') ?? el;
-  }
-  return el;
+  const part = NAMED_PARTS[el.localName];
+  return (part && el.shadowRoot?.querySelector<HTMLElement>(`[part~="${part}"]`)) || el;
 }

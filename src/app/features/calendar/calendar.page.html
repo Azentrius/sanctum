@@ -73,6 +73,9 @@
         (keydown.enter)="toggleCalendar(cal.id)"
         (keydown.space)="toggleCalendar(cal.id); $event.preventDefault()"
         tabindex="0"
+        role="switch"
+        [attr.aria-checked]="cal.enabled"
+        [attr.aria-label]="chipName(cal)"
         [style.--color]="cal.color"
         [style.--background]="cal.enabled ? cal.color + '22' : 'transparent'"
         [style.border-color]="cal.color"
@@ -82,7 +85,7 @@
         </ion-avatar>
         <ion-label [style.color]="cal.color">{{ cal.displayName }}</ion-label>
         @if (syncStatusIcon(cal.accountId)) {
-        <span class="sync-icon">{{ syncStatusIcon(cal.accountId) }}</span>
+        <span class="sync-icon" aria-hidden="true">{{ syncStatusIcon(cal.accountId) }}</span>
         }
       </ion-chip>
       } }

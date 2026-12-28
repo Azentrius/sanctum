@@ -2,9 +2,9 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/calendar"></ion-back-button>
+      <ion-back-button defaultHref="/tabs/calendar" [appAriaLabel]="'APP.BACK' | translate"></ion-back-button>
     </ion-buttons>
-    <ion-title>
+    <ion-title role="heading" aria-level="1">
       {{ (isEdit ? 'EVENT.EDIT_TITLE' : 'EVENT.NEW_TITLE') | translate }}
     </ion-title>
     <ion-buttons slot="end">
@@ -55,10 +55,15 @@
 
     <ion-item lines="full">
       <ion-label>{{ 'EVENT.FIELD_START' | translate }}</ion-label>
-      <ion-datetime-button datetime="dtStart" slot="end"></ion-datetime-button>
-      <ion-modal [keepContentsMounted]="true">
+      <ion-datetime-button
+        datetime="dtStart"
+        slot="end"
+        [appDatetimeButtonLabel]="'EVENT.FIELD_START' | translate"
+      ></ion-datetime-button>
+      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'EVENT.FIELD_START' | translate">
         <ng-template>
           <ion-datetime
+            appDatetimeNames
             id="dtStart"
             formControlName="start"
             [presentation]="form.value.allDay ? 'date' : 'date-time'"
@@ -72,10 +77,15 @@
     @if (!form.value.allDay) {
     <ion-item lines="full">
       <ion-label>{{ 'EVENT.FIELD_END' | translate }}</ion-label>
-      <ion-datetime-button datetime="dtEnd" slot="end"></ion-datetime-button>
-      <ion-modal [keepContentsMounted]="true">
+      <ion-datetime-button
+        datetime="dtEnd"
+        slot="end"
+        [appDatetimeButtonLabel]="'EVENT.FIELD_END' | translate"
+      ></ion-datetime-button>
+      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'EVENT.FIELD_END' | translate">
         <ng-template>
           <ion-datetime
+            appDatetimeNames
             id="dtEnd"
             formControlName="end"
             presentation="date-time"
@@ -119,10 +129,15 @@
     @if (form.value.repeatEnd === 'until') {
     <ion-item lines="full">
       <ion-label>{{ 'EVENT.FIELD_REPEAT_UNTIL' | translate }}</ion-label>
-      <ion-datetime-button datetime="dtUntil" slot="end"></ion-datetime-button>
-      <ion-modal [keepContentsMounted]="true">
+      <ion-datetime-button
+        datetime="dtUntil"
+        slot="end"
+        [appDatetimeButtonLabel]="'EVENT.FIELD_REPEAT_UNTIL' | translate"
+      ></ion-datetime-button>
+      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'EVENT.FIELD_REPEAT_UNTIL' | translate">
         <ng-template>
           <ion-datetime
+            appDatetimeNames
             id="dtUntil"
             formControlName="repeatUntil"
             presentation="date"

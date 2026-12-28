@@ -12,13 +12,14 @@ import { Contact } from '../../../core/carddav/contact.model';
 import { ContactService } from '../../../core/carddav/contact.service';
 import { ConnectivityService } from '../../../core/connectivity/connectivity.service';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
+import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 
 @Component({
   selector: 'app-contact-detail',
   templateUrl: './contact-detail.page.html',
   styleUrls: ['./contact-detail.page.scss'],
   standalone: true,
-  imports: [CommonModule, IonicModule, TranslatePipe],
+  imports: [CommonModule, IonicModule, TranslatePipe, AriaLabelDirective],
 })export class ContactDetailPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

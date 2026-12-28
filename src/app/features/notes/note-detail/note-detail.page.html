@@ -2,10 +2,10 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/notes"></ion-back-button>
+      <ion-back-button defaultHref="/notes" [appAriaLabel]="'APP.BACK' | translate"></ion-back-button>
     </ion-buttons>
     @if (note$ | async; as note) {
-    <ion-title>{{ note.title || ('notes.UNTITLED' | translate) }}</ion-title>
+    <ion-title role="heading" aria-level="1">{{ note.title || ('notes.UNTITLED' | translate) }}</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="edit(note)" (keydown.enter)="edit(note)" (keydown.space)="edit(note); $event.preventDefault()" [disabled]="!writesEnabled || note.readonly">
         {{ 'notes.EDIT' | translate }}

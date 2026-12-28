@@ -60,6 +60,11 @@ export class SettingsMenuComponent {
       : 'settings.privacy.statusOff';
   }
 
+  /** The name of an entry with the value next to it, which a label of its own would hide. */
+  withStatus(label: string, status: string): string {
+    return this.securityStatusLoading ? label : `${label}, ${status}`;
+  }
+
   /** Runs whenever the menu opens. */
   async loadSecurityStatus(): Promise<void> {
     this.securityStatusLoading = true;

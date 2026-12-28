@@ -36,6 +36,7 @@ export function mapEventsToFullCalendar(
       borderColor: calendar?.color ?? '#0082c9',
       extendedProps: {
         calendarId: event.calendarId,
+        calendarName: calendar?.displayName,
         description: event.description,
       },
     };

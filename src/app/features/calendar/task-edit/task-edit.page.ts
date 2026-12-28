@@ -19,6 +19,8 @@ import { ConnectivityService } from '../../../core/connectivity/connectivity.ser
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
+import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
+import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
 import { toLocalDateTimeString } from '../../../utils/timezone.util';
 
 @Component({
@@ -26,7 +28,15 @@ import { toLocalDateTimeString } from '../../../utils/timezone.util';
   templateUrl: './task-edit.page.html',
   styleUrls: ['./task-edit.page.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, TranslatePipe, AriaLabelDirective],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    IonicModule,
+    TranslatePipe,
+    AriaLabelDirective,
+    DatetimeButtonLabelDirective,
+    DatetimeNamesDirective,
+  ],
 })
 export class TaskEditPage implements OnInit {
   private readonly fb = inject(FormBuilder);

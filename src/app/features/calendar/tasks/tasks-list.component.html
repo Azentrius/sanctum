@@ -26,7 +26,9 @@
       (keydown.enter)="toggleList(list.id)"
       (keydown.space)="toggleList(list.id); $event.preventDefault()"
       tabindex="0"
-      role="button"
+      role="switch"
+      [attr.aria-checked]="list.enabled"
+      [attr.aria-label]="chipName(list)"
       [style.--color]="list.color"
       [style.--background]="list.enabled ? list.color + '22' : 'transparent'"
       [style.border-color]="list.color"
@@ -36,7 +38,7 @@
       </ion-avatar>
       <ion-label [style.color]="list.color">{{ list.displayName }}</ion-label>
       @if (syncStatusIcon(list.accountId)) {
-      <span class="sync-icon">{{ syncStatusIcon(list.accountId) }}</span>
+      <span class="sync-icon" aria-hidden="true">{{ syncStatusIcon(list.accountId) }}</span>
       }
     </ion-chip>
     }
@@ -67,14 +69,8 @@
         {{ row.list.displayName }}
       </h3>
       } @else {
-      <ion-item
-        button
-        (click)="openTask(row.item.task)"
-        (keydown.enter)="openTask(row.item.task)"
-        (keydown.space)="openTask(row.item.task); $event.preventDefault()"
-        detail="false"
-        [style.--padding-start.px]="16 + row.item.depth * 20"
-      >
+      <!-- Two controls side by side: inside a button, the checkbox would be out of reach for screen readers -->
+      <ion-item [style.--padding-start.px]="16 + row.item.depth * 20">
         <ion-checkbox
           slot="start"
           [checked]="row.item.task.completed"
@@ -86,12 +82,19 @@
           slot="start"
           [style.background]="accountColor(row.item.task.accountId)"
         ></span>
-        <ion-label>
-          <h2>{{ row.item.task.title }}</h2>
-          @if (row.item.task.due) {
-          <p>{{ formatDue(row.item.task) }}</p>
-          }
-        </ion-label>
+        <button
+          type="button"
+          class="task-open"
+          [attr.aria-label]="taskName(row.item.task)"
+          (click)="openTask(row.item.task)"
+        >
+          <ion-label>
+            <h2>{{ row.item.task.title }}</h2>
+            @if (row.item.task.due) {
+            <p>{{ formatDue(row.item.task) }}</p>
+            }
+          </ion-label>
+        </button>
       </ion-item>
       }
     </ng-template>

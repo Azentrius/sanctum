@@ -14,6 +14,8 @@ import { TaskService } from '../../../core/caldav/task.service';
 import { ConnectivityService } from '../../../core/connectivity/connectivity.service';
 import { OfflineReadFacade } from '../../../core/connectivity/offline-read.facade';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
+import { TranslationService } from '../../../core/i18n/translation.service';
+import { Speech, chipName, taskName } from '../calendar-names.helpers';
 import { syncStatusIcon as syncStatusIconFor } from '../calendar.helpers';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { OfflineBannerComponent } from '../../../shared/components/offline-banner/offline-banner.component';
@@ -47,6 +49,7 @@ export class TasksListComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly toastCtrl = inject(ToastController);
   private readonly translate = inject(TranslateService);
+  private readonly translationService = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly connectivity = inject(ConnectivityService);
   private readonly offlineRead = inject(OfflineReadFacade);
@@ -62,6 +65,13 @@ export class TasksListComponent implements OnInit, OnDestroy {
 
   get writesEnabled(): boolean {
     return this.connectivity.isOnline();
+  }
+
+  private get speech(): Speech {
+    return {
+      locale: this.translationService.datetimeLocale,
+      translate: (key, params) => this.translate.instant(key, params),
+    };
   }
 
   private colorByAccount = new Map<string, string>();
@@ -190,6 +200,14 @@ export class TasksListComponent implements OnInit, OnDestroy {
 
   syncStatusIcon(accountId: string): string {
     return syncStatusIconFor(this.syncStatusMap.get(accountId));
+  }
+
+  chipName(list: AccountCalendar): string {
+    return chipName(list.displayName, this.syncStatusMap.get(list.accountId), this.speech);
+  }
+
+  taskName(task: Task): string {
+    return taskName(task.title, task.due, this.speech);
   }
 
   formatDue(task: Task): string {

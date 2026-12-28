@@ -39,11 +39,11 @@
     </ion-item>
   </ion-list>
   }
+  <ion-list-header>
+    <ion-label role="heading" aria-level="2">{{ 'NATIVE_SYNC.CONTACTS.TITLE' | translate }}</ion-label>
+  </ion-list-header>
+  @if (state.contactsAccess !== 'granted') {
   <ion-list>
-    <ion-list-header>
-      <ion-label role="heading" aria-level="2">{{ 'NATIVE_SYNC.CONTACTS.TITLE' | translate }}</ion-label>
-    </ion-list-header>
-    @if (state.contactsAccess !== 'granted') {
     <ion-item lines="none">
       <ion-label class="ion-text-wrap">
         {{ (hasAddressBooks(state) ? 'NATIVE_SYNC.CONTACTS.LOST' : 'NATIVE_SYNC.CONTACTS.HINT') | translate }}
@@ -61,13 +61,13 @@
         {{ 'NATIVE_SYNC.PERMISSION_GRANT' | translate }}
       </ion-button>
     </ion-item>
-    }
-    <div class="intro ion-padding-horizontal">
-      <p class="note">{{ 'NATIVE_SYNC.CONTACTS.PRIVACY' | translate }}</p>
-      <p class="note">{{ 'NATIVE_SYNC.CONTACTS.EDITING' | translate }}</p>
-      <p class="note">{{ 'NATIVE_SYNC.CONTACTS.DAVX5' | translate }}</p>
-    </div>
   </ion-list>
+  }
+  <div class="intro ion-padding-horizontal">
+    <p class="note">{{ 'NATIVE_SYNC.CONTACTS.PRIVACY' | translate }}</p>
+    <p class="note">{{ 'NATIVE_SYNC.CONTACTS.EDITING' | translate }}</p>
+    <p class="note">{{ 'NATIVE_SYNC.CONTACTS.DAVX5' | translate }}</p>
+  </div>
   @if (state.localNetworkBlocked) {
   <ion-list>
     <ion-item lines="none">

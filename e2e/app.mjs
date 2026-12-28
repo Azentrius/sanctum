@@ -11,6 +11,12 @@ import { NOW, sampleData } from './sample-data.mjs';
 const ANSWER_MS = 5_000;
 const STEP_MS = 20_000;
 
+/**
+ * Rules of axe-core with findings from before this test. The summary of every run lists them; a finding
+ * of any other rule fails the test. Take a rule out once its findings are fixed.
+ */
+const KNOWN_RULES = ['aria-allowed-attr', 'color-contrast', 'label-content-name-mismatch', 'role-img-alt'];
+
 const texts = Object.fromEntries(
   ['de', 'en'].map((lang) => [
     lang,
@@ -44,14 +50,14 @@ export class App {
     return text;
   }
 
-  /** Starts the app with the sample data. `preferences` replace those of the sample. */
-  async open({ url = '/', preferences = {} } = {}) {
+  /** Starts the app with the sample data, which `change` may alter before. */
+  async open(change = () => {}) {
     const data = sampleData(this.lang);
-    Object.assign(data.preferences, preferences);
+    change(data);
     await this.page.clock.setFixedTime(NOW);
     await this.page.addInitScript(phone, data);
-    await this.step(`open ${url}`, async () => {
-      await this.page.goto(url);
+    await this.step('open the app', async () => {
+      await this.page.goto('/');
       await expect(this.page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
     });
   }
@@ -97,8 +103,9 @@ export class App {
         nodes.map(({ target, failureSummary }) => ({ id, help, target: target.flat().join(' '), failureSummary })),
       );
       if (findings.length > 0) {
-        fs.writeFileSync(`${file}-accessibility.json`, `${JSON.stringify(findings, null, 2)}\n`);
+        fs.writeFileSync(`${file}.json`, `${JSON.stringify(findings, null, 2)}\n`);
       }
+      expect(findings.filter(({ id }) => !KNOWN_RULES.includes(id))).toEqual([]);
     });
   }
 

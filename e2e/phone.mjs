@@ -10,7 +10,7 @@
  * memory and notes every call in `window.nativeCalls`. A native method that is missing here fails like
  * a plugin that is not installed; plugins with a web version, such as Preferences, use that.
  */
-export function phone({ preferences, secrets, cache, calendars, events, overview }) {
+export function phone({ preferences, secrets, cache, calendars, events, overview, broken }) {
   for (const [key, value] of Object.entries(preferences)) {
     localStorage.setItem(`CapacitorStorage.${key}`, value);
   }
@@ -112,6 +112,9 @@ export function phone({ preferences, secrets, cache, calendars, events, overview
     })),
     nativePromise: async (plugin, method, options) => {
       window.nativeCalls.push({ call: `${plugin}.${method}`, options });
+      if (broken[plugin]) {
+        throw new Error(broken[plugin]);
+      }
       return structuredClone(plugins[plugin][method](options) ?? {});
     },
     nativeCallback: (plugin, method, options) => plugins[plugin][method](options),

@@ -151,5 +151,7 @@ export function sampleData(lang) {
     calendars,
     events,
     overview,
+    /** Plugins that do not work, with the message of the error. */
+    broken: {},
   };
 }

@@ -9,6 +9,7 @@ const PORT = 4173;
  */
 export default defineConfig({
   testDir: 'e2e',
+  globalTeardown: './e2e/accessibility-report.mjs',
   outputDir: 'test-results',
   fullyParallel: true,
   workers: 2,

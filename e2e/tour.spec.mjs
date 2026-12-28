@@ -2,7 +2,9 @@
 import { expect, test } from './app.mjs';
 
 test('sign-in', async ({ app, page }) => {
-  await app.open({ preferences: { accounts: '[]' } });
+  await app.open(({ preferences }) => {
+    preferences.accounts = '[]';
+  });
   await app.expectTitle('AUTH.TITLE');
   await expect(app.button('AUTH.LOGIN_BUTTON')).toBeDisabled();
   await app.step('enter the address', async () => {
@@ -13,16 +15,26 @@ test('sign-in', async ({ app, page }) => {
 });
 
 test('app lock', async ({ app, page }) => {
-  await app.open({ preferences: { 'biometric:appLockEnabled': 'true' } });
+  await app.open(({ preferences }) => {
+    preferences['biometric:appLockEnabled'] = 'true';
+  });
   await expect(page.getByText(app.t('APP_LOCK.UNLOCK_FAILED'))).toBeVisible();
   await app.look('app-lock');
 });
 
-for (const url of ['/storage-unavailable', '/secure-state-recovery', '/cert-pin-mismatch']) {
-  test(`error page ${url}`, async ({ app, page }) => {
-    await app.open({ url });
-    await expect(page).toHaveURL(url);
-    await app.look(url.slice(1));
+for (const [name, plugin, message] of [
+  ['storage-unavailable', 'CapacitorSQLite', 'The database does not open'],
+  ['secure-state-recovery', 'SecureStorage', 'Key permanently invalidated'],
+  ['cert-pin-mismatch', 'DavHttp', 'Certificate pin mismatch'],
+]) {
+  test(`error page ${name}`, async ({ app, page }) => {
+    await app.open(({ broken, cache }) => {
+      broken[plugin] = message;
+      // As if the tasks were never synced, so the app asks the server when it starts
+      delete cache['db:sync:tasks:acc-1'];
+    });
+    await expect(page).toHaveURL(`/${name}`);
+    await app.look(name);
   });
 }
 
@@ -39,7 +51,8 @@ test('calendar views', async ({ app, page }) => {
     ['AGENDA', 'listWeek'],
   ]) {
     await app.step(`${name} view`, async () => {
-      await calendar.getByRole('tab', { name: app.t(`CALENDAR.VIEW_${name}`), exact: true }).click();
+      const tab = calendar.getByRole('tab', { name: app.t(`CALENDAR.VIEW_${name}`), exact: true });
+      await calendar.locator('ion-segment-button').filter({ has: tab }).click();
       await expect(calendar.locator(`.fc-${view}-view`)).toContainText('Dentist');
     });
     await app.look(`calendar-${name.toLowerCase()}`);
@@ -63,17 +76,16 @@ test('new event', async ({ app, page }) => {
   });
   await app.look('event-new');
 
-  for (const [id, day] of [
-    ['dtEnd', 22],
-    ['dtStart', 22],
-  ]) {
+  for (const id of ['dtEnd', 'dtStart']) {
     await app.step(`date dialog ${id}`, async () => {
       const dialog = await app.openDate(id);
-      await app.day(dialog, day).click();
-      await expect(app.dateButton(id)).toHaveAccessibleName(new RegExp(`${day}`));
+      await app.day(dialog, 22).click();
     });
     await app.look(`event-${id}`);
-    await app.step(`close ${id}`, () => app.closeDialog(page.locator(`ion-datetime#${id}`)));
+    await app.step(`close ${id}`, async () => {
+      await app.closeDialog(page.locator(`ion-datetime#${id}`));
+      await expect(app.dateButton(id)).toHaveAccessibleName(/22/);
+    });
   }
 
   await app.step('repetition', async () => {

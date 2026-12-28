@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.9.1 – 2026-12-28
+
+Sanctum works with a screen reader, tasks can get a due date, and a server that does not answer no
+longer holds up the app. This also fixes what stood out in 0.9.0 on a phone.
 
 - The settings button on the tasks page opens the settings menu. It opened behind the page, so nothing
   seemed to happen.
@@ -40,6 +43,9 @@
   - The settings menu starts on its title, and closing it leads back to the settings button.
   - The arrows above the calendar are plain buttons, and the language and appearance pages say which
     option is chosen.
+- The libraries were updated: Capacitor is on version 9, Ionic on 9.1, and the app targets Android 17.
+  No security advisory is open for the packages that ship in the app; the open ones concern build and
+  test tools only.
 
 ## 0.9.0 – 2026-12-28
 

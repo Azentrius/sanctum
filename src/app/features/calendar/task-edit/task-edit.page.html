@@ -37,6 +37,7 @@
         [label]="'TASK.FIELD_LIST' | translate"
         formControlName="listId"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
       >
         @for (list of taskLists; track list.id) {
         <ion-select-option [value]="list.id">{{ list.displayName }}</ion-select-option>
@@ -74,6 +75,7 @@
         [label]="'TASK.FIELD_PRIORITY' | translate"
         formControlName="priority"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
       >
         @for (option of priorityOptions; track option.value) {
         <ion-select-option [value]="option.value">
@@ -92,6 +94,7 @@
         [label]="'TASK.FIELD_STATUS' | translate"
         formControlName="status"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
       >
         @for (option of statusOptions; track option.value) {
         <ion-select-option [value]="option.value">

@@ -23,6 +23,10 @@
     display: none;
   }
 
+  > * {
+    flex: 0 0 auto;
+  }
+
   ion-chip {
     border: 1.5px solid;
     font-size: 0.78rem;

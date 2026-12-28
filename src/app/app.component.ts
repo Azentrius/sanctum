@@ -16,6 +16,7 @@ import { SecureStateRecoveryService } from './core/security/secure-state-recover
 import { TalkPushService } from './core/talk/talk-push.service';
 import { ThemeService } from './core/theme/theme.service';
 import { QuickSwitcherComponent } from './shared/components/quick-switcher/quick-switcher.component';
+import { SettingsMenuComponent } from './shared/components/settings-menu/settings-menu.component';
 
 /**
  * Priority for our hardware back handler: above Ionic's router-outlet handlers
@@ -29,7 +30,7 @@ const HARDWARE_BACK_PRIORITY = 50;
   templateUrl: 'app.component.html',
   styleUrls: ['app.component.scss'],
   standalone: true,
-  imports: [IonicModule, QuickSwitcherComponent],
+  imports: [IonicModule, QuickSwitcherComponent, SettingsMenuComponent],
 })
 export class AppComponent implements OnInit {
   private readonly biometricService = inject(BiometricService);

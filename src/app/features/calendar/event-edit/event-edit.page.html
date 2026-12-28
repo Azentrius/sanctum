@@ -93,6 +93,7 @@
         [label]="'EVENT.FIELD_REPEAT' | translate"
         formControlName="repeat"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
         appAiHint="How the event repeats"
       >
         @for (choice of repeatChoices; track choice) {
@@ -170,6 +171,7 @@
         [label]="'EVENT.REMINDER_ADD' | translate"
         [value]="null"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
         (ionChange)="addReminder($event)"
         appAiHint="Add a reminder before the event"
       >
@@ -193,6 +195,7 @@
         label="{{ 'EVENT.FIELD_CALENDAR' | translate }}"
         formControlName="calendarId"
         interface="action-sheet"
+        [cancelText]="'APP.CANCEL' | translate"
       >
         @for (cal of calendars; track cal.id) {
         <ion-select-option [value]="cal.id">{{ cal.displayName }}</ion-select-option>

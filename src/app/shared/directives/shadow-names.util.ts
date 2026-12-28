@@ -44,9 +44,19 @@ export function keepShadowNames(
   };
 }
 
-/** Sets `aria-label` only if it changes. */
+/** The name each element was given last. */
+const givenNames = new WeakMap<Element, string>();
+
+/**
+ * Sets `aria-label` only if it changes. An `ion-button` passes its name on to the button inside it and
+ * leaves an empty one behind. That is no change: writing the name again would empty it again, and with
+ * an observer on both sides this never ends and freezes the app.
+ */
 export function setName(el: Element, name: string): void {
-  if (el.getAttribute('aria-label') !== name) {
-    el.setAttribute('aria-label', name);
+  const current = el.getAttribute('aria-label');
+  if (current === name || (current === '' && givenNames.get(el) === name)) {
+    return;
   }
+  givenNames.set(el, name);
+  el.setAttribute('aria-label', name);
 }

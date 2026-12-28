@@ -331,7 +331,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
   }
 
   onEventClick(arg: EventClickArg): void {
-    const eventId = arg.event.id;
+    const eventId: string = arg.event.extendedProps['eventId'];
     if (!eventId) {
       return;
     }

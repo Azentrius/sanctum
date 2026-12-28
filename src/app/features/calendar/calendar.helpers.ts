@@ -28,8 +28,11 @@ export function mapEventsToFullCalendar(
   return events.map((event) => {
     const calendar = calendars.find((item) => item.id === event.calendarId);
     const title = event.title || speech.translate('EVENT.NO_TITLE');
+    const spokenName = eventName({ ...event, title }, calendar?.displayName, speech);
     return {
-      id: event.id,
+      // FullCalendar keeps the element of an event as long as its id stays the same, and
+      // `eventDidMount` names it only once. So an event with a new name has to be a new one.
+      id: `${event.id} ${spokenName}`,
       title,
       start: event.start.toISOString(),
       end: event.end?.toISOString(),
@@ -37,9 +40,9 @@ export function mapEventsToFullCalendar(
       backgroundColor: calendar?.color ?? '#0082c9',
       borderColor: calendar?.color ?? '#0082c9',
       extendedProps: {
+        eventId: event.id,
         calendarId: event.calendarId,
-        // Part of the data, so that a new app language renders the events again
-        spokenName: eventName({ ...event, title }, calendar?.displayName, speech),
+        spokenName,
         description: event.description,
       },
     };

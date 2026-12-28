@@ -59,8 +59,8 @@ class SyncSettings(private val store: KeyValueStore) {
 }
 
 /**
- * How a sync of one account ended, how many events it added, changed or removed (on the device or
- * on the server), and how many conflicts left a copy of the device's version.
+ * How a sync of one account ended, how many events and contacts it added, changed or removed (on the
+ * device or on the server), and how many conflicts left a copy of the device's version.
  */
 data class SyncOutcome(val finishedAt: Long, val code: Code, val changes: Int = 0, val conflicts: Int = 0) {
 
@@ -70,7 +70,7 @@ data class SyncOutcome(val finishedAt: Long, val code: Code, val changes: Int = 
         AUTH("auth", false),
         /** No readable app password on the device. */
         CREDENTIALS("credentials", false),
-        /** No permission to write the Android calendar. */
+        /** No permission to write the Android calendar, nor the contacts. */
         PERMISSION("permission", false),
         /** The server's certificate does not match its pin, or TLS failed. */
         CERTIFICATE("certificate", false),

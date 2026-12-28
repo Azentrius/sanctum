@@ -1,11 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="app_name">Sanctum</string>
-    <string name="title_activity_main">Sanctum</string>
-    <string name="package_name">de.azentrius.sanctum</string>
-    <string name="custom_url_scheme">de.azentrius.sanctum</string>
-    <string name="default_notification_channel_id">sanctum_default</string>
+    <string name="app_name" translatable="false">Sanctum</string>
+    <string name="title_activity_main" translatable="false">Sanctum</string>
+    <string name="package_name" translatable="false">de.azentrius.sanctum</string>
+    <string name="custom_url_scheme" translatable="false">de.azentrius.sanctum</string>
+    <string name="default_notification_channel_id" translatable="false">sanctum_default</string>
     <!-- Android account type of Sanctum accounts; the same as SyncAccounts.ACCOUNT_TYPE -->
     <string name="account_type" translatable="false">de.azentrius.sanctum</string>
+    <!-- The type of the accounts of address books; the same as AddressBookAccounts.ACCOUNT_TYPE -->
+    <string name="address_book_account_type" translatable="false">de.azentrius.sanctum.addressbook</string>
+    <!-- What Android calls such an account; the other texts of the app are in src/assets/i18n -->
+    <string name="address_book_account_label">Sanctum address book</string>
 </resources>

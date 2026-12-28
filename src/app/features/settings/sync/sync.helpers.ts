@@ -15,12 +15,12 @@ export function intervalLabelKey(minutes: number): string {
   }
 }
 
-/** Conflicts of the last sync worth a note: none while a sync runs or after a failed one. */
+/**
+ * Conflicts of the last sync worth a note, none while a sync runs. After a failed sync there are
+ * some when the calendars went through and only the address books failed.
+ */
 export function conflictCount(account: NativeSyncAccountState): number {
-  if (account.running || account.lastSync?.result !== 'ok') {
-    return 0;
-  }
-  return account.lastSync.conflicts ?? 0;
+  return account.running ? 0 : (account.lastSync?.conflicts ?? 0);
 }
 
 /** Translation key of an account's sync status line (parameters: time, changes). */

@@ -70,6 +70,9 @@ class NextcloudSyncTest {
     @After
     fun tearDown() {
         scheduler.cancel(accountId)
+        // Another test may have granted access to the contacts, which stays for the whole run
+        LocalAddressBooks.remove(context, accountId)
+        AddressBookStore.forContext(context).forget(accountId)
         accounts.remove(accountId)
         credentials.remove(accountId)
         settings.forget(accountId)

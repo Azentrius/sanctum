@@ -3,18 +3,22 @@ package de.azentrius.sanctum.sync
 
 import android.Manifest
 import android.accounts.Account
+import android.content.ActivityNotFoundException
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import de.azentrius.sanctum.LocalNetwork
 import de.azentrius.sanctum.PluginRejection
 import de.azentrius.sanctum.PluginWork
@@ -23,6 +27,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 private const val CALENDAR = "calendar"
+private const val CONTACTS = "contacts"
 
 /**
  * The bridge between the app and the native sync. The app registers each Sanctum account with
@@ -35,6 +40,9 @@ private const val CALENDAR = "calendar"
  * requested through Capacitor's `requestPermissions`. While the app runs, it hears of every change
  * in the Android calendar through the event `calendarChanged`.
  *
+ * Address books go into the Android contacts once the user allowed that ([requestContactsAccess]);
+ * nothing asks for it on its own. The app switches single address books.
+ *
  * Switching a calendar off removes its events from the device. When some of them were changed on
  * the device and not uploaded yet, the call is rejected with `PENDING_CHANGES` unless
  * `discardChanges` is true.
@@ -46,6 +54,10 @@ private const val CALENDAR = "calendar"
             alias = CALENDAR,
             strings = [Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR],
         ),
+        Permission(
+            alias = CONTACTS,
+            strings = [Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS],
+        ),
     ],
 )
 class SanctumSyncPlugin : Plugin() {
@@ -53,6 +65,7 @@ class SanctumSyncPlugin : Plugin() {
     private val accounts by lazy { SyncAccounts(context) }
     private val credentials by lazy { CredentialStore.forContext(context) }
     private val settings by lazy { SyncSettings.forContext(context) }
+    private val addressBooks by lazy { AddressBookStore.forContext(context) }
     private val scheduler by lazy { SyncScheduler(context) }
     private val events by lazy { DeviceEvents(context) }
 
@@ -65,6 +78,7 @@ class SanctumSyncPlugin : Plugin() {
         for ((account, accountId) in accounts.list()) {
             if (accountId != null) startSync(account, accountId, syncNow = false)
         }
+        PluginWork.start { LocalAddressBooks.removeOrphans(context) }
     }
 
     override fun handleOnDestroy() {
@@ -114,8 +128,9 @@ class SanctumSyncPlugin : Plugin() {
     }
 
     /**
-     * Removes the Android account (with its local calendars) and the stored app password. A running
-     * sync of the account is stopped: its calendars go anyway, and the app has revoked the app
+     * Removes the Android account (with its local calendars), the accounts of its address books (with
+     * their contacts) and the stored app password. A running sync of the account is stopped: its
+     * calendars go anyway, and the app has revoked the app
      * password by then, unless the server does not answer. Either way the sync could not finish.
      */
     @PluginMethod
@@ -131,7 +146,9 @@ class SanctumSyncPlugin : Plugin() {
                 scheduler.cancel(accountId)
                 AccountSync.stop(accountId)
                 AccountSync.withAccountLock(accountId) {
+                    LocalAddressBooks.remove(context, accountId)
                     val removed = accounts.remove(accountId)
+                    addressBooks.forget(accountId)
                     credentials.remove(accountId)
                     settings.forget(accountId)
                     // Again: the app may have asked for a sync while this waited
@@ -158,9 +175,10 @@ class SanctumSyncPlugin : Plugin() {
     }
 
     /**
-     * Everything the sync settings show: the interval, whether calendar access is granted, whether
-     * the last sync of an account failed because Android keeps Sanctum out of the local network, and per
-     * account whether a sync runs, how the last one ended and its calendars.
+     * Everything the sync settings show: the interval, whether access to the calendar and to the contacts
+     * is granted, whether the last sync of an account failed because Android keeps Sanctum out of the
+     * local network, and per account whether a sync runs, how the last one ended, its calendars and its
+     * address books.
      */
     @PluginMethod
     fun getSyncOverview(call: PluginCall) {
@@ -196,11 +214,22 @@ class SanctumSyncPlugin : Plugin() {
                     }
                 }
                 item.put("calendars", calendars)
+                val books = JSArray()
+                for (book in addressBooks.list(accountId).sortedBy { it.name.lowercase() }) {
+                    books.put(
+                        JSObject()
+                            .put("url", book.url)
+                            .put("name", book.name)
+                            .put("syncEnabled", book.enabled),
+                    )
+                }
+                item.put("addressBooks", books)
                 list.put(item)
             }
             val result = JSObject()
             result.put("intervalMinutes", settings.intervalMinutes)
             result.put("permission", permission)
+            result.put("contactsAccess", contactsAccess())
             result.put("localNetworkBlocked", LocalNetwork.isRestricted(context) && hasLocalNetworkOutcome())
             result.put("accounts", list)
             call.resolve(result)
@@ -252,6 +281,84 @@ class SanctumSyncPlugin : Plugin() {
         if (switched != true) throw PluginRejection("Unknown calendar", "NOT_FOUND")
     }
 
+    /**
+     * Asks for access to the contacts: a dialog, or since Android 17 QPR2 a page of the Android
+     * settings, from which the call returns with the user. Granted, every account syncs right away.
+     */
+    @PluginMethod
+    fun requestContactsAccess(call: PluginCall) {
+        when {
+            ContactsAccess.isGranted(context) -> answerContactsAccess(call)
+            ContactsAccess.isInSettings() -> openContactsSettings(call)
+            else -> requestPermissionForAlias(CONTACTS, call, "onContactsPermission")
+        }
+    }
+
+    private fun openContactsSettings(call: PluginCall) {
+        for (intent in ContactsAccess.settingsIntents(context)) {
+            try {
+                startActivityForResult(call, intent, "onContactsSettings")
+                return
+            } catch (_: ActivityNotFoundException) {
+                // The next one
+            }
+        }
+        answerContactsAccess(call)
+    }
+
+    @PermissionCallback
+    private fun onContactsPermission(call: PluginCall?) {
+        call?.let(::answerContactsAccess)
+    }
+
+    /** The result says nothing; what the user chose shows in the access itself. */
+    @Suppress("UNUSED_PARAMETER")
+    @ActivityCallback
+    private fun onContactsSettings(call: PluginCall?, result: ActivityResult) {
+        call?.let(::answerContactsAccess)
+    }
+
+    private fun answerContactsAccess(call: PluginCall) {
+        val granted = ContactsAccess.isGranted(context)
+        if (granted) syncEveryAccount()
+        call.resolve(JSObject().put("granted", granted))
+    }
+
+    /** "granted", or how the user can grant it: "ask" for a dialog, "settings" in the Android settings. */
+    private fun contactsAccess(): String = when {
+        ContactsAccess.isGranted(context) -> "granted"
+        ContactsAccess.isInSettings() -> "settings"
+        else -> "ask"
+    }
+
+    /**
+     * Switches one address book; switching it off removes its contacts from the device. Waits for a
+     * running sync of the account.
+     */
+    @PluginMethod
+    fun setAddressBookSync(call: PluginCall) {
+        val accountId = call.getString("accountId")
+        val url = call.getString("url")
+        val enabled = call.getBoolean("enabled")
+        if (accountId.isNullOrEmpty() || url.isNullOrEmpty() || enabled == null) {
+            call.reject("Missing accountId, url or enabled", "INVALID_ARGUMENT")
+            return
+        }
+        PluginWork.answer(call, "The address book could not be switched", "SWITCH_FAILED", inOrder) {
+            AccountSync.withAccountLock(accountId) {
+                if (accounts.find(accountId) == null || !addressBooks.setEnabled(accountId, url, enabled)) {
+                    throw PluginRejection("Unknown address book", "NOT_FOUND")
+                }
+                if (!enabled) {
+                    LocalAddressBooks.remove(context, accountId, url)
+                } else if (settings.isEnabled(accountId)) {
+                    scheduler.syncNow(accountId)
+                }
+            }
+            null
+        }
+    }
+
     /** Sets the interval of the background sync for all accounts; 0 syncs only on request. */
     @PluginMethod
     fun setSyncInterval(call: PluginCall) {
@@ -282,10 +389,14 @@ class SanctumSyncPlugin : Plugin() {
     /** Syncs every account now, for example right after calendar access was granted. */
     @PluginMethod
     fun syncAll(call: PluginCall) {
+        syncEveryAccount()
+        call.resolve()
+    }
+
+    private fun syncEveryAccount() {
         for ((account, accountId) in accounts.list()) {
             if (accountId != null) startSync(account, accountId, syncNow = true)
         }
-        call.resolve()
     }
 
     /** The calendars of all accounts that sync, for Sanctum's own calendar. */
@@ -524,7 +635,7 @@ class SanctumSyncPlugin : Plugin() {
 
     /** Shared by all instances: a call that waits goes on when the activity and its plugins are made anew. */
     private companion object {
-        const val BRIDGE_VERSION = 4
+        const val BRIDGE_VERSION = 5
 
         /**
          * Starts the calls that may wait one after the other, in the order the app made them; while

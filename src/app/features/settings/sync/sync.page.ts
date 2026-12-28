@@ -13,6 +13,7 @@ import {
 } from '../../../core/native-sync/native-calendar-sync.service';
 import {
   NativeSyncAccountState,
+  NativeSyncAddressBook,
   NativeSyncCalendar,
   NativeSyncOverview,
 } from '../../../core/native-sync/sanctum-sync.plugin';
@@ -25,8 +26,9 @@ const FOLLOW_UP_MS = 30_000;
 const REFRESH_MS = 2_000;
 
 /**
- * Calendar sync on Android: which accounts and calendars Sanctum puts into the Android calendar,
- * how often, and how the last sync went. Shown in the settings of the Android app only.
+ * The sync on Android: which calendars and address books Sanctum puts into the Android calendar and
+ * contacts, how often, and how the last sync went. Shown in the settings of the Android app only.
+ * This is the only place that asks for access to the contacts.
  */
 @Component({
   selector: 'app-sync-settings',
@@ -91,6 +93,14 @@ export class SyncPage implements OnDestroy {
     });
   }
 
+  async grantContacts(): Promise<void> {
+    await this.run(async () => {
+      if (!(await this.sync.requestContactsAccess())) {
+        await this.showToast('NATIVE_SYNC.CONTACTS.DENIED');
+      }
+    });
+  }
+
   async grantLocalNetwork(): Promise<void> {
     await this.run(async () => {
       if (!(await this.localNetwork.request())) {
@@ -125,6 +135,21 @@ export class SyncPage implements OnDestroy {
           this.setToggle(event, !enabled);
         }
       },
+      () => this.setToggle(event, !enabled),
+    );
+  }
+
+  async onAddressBookToggle(
+    account: NativeSyncAccountState,
+    book: NativeSyncAddressBook,
+    event: CustomEvent,
+  ): Promise<void> {
+    const enabled = event.detail.checked as boolean;
+    if (enabled === book.syncEnabled) {
+      return;
+    }
+    await this.run(
+      () => this.sync.setAddressBookSync(account.accountId, book.url, enabled),
       () => this.setToggle(event, !enabled),
     );
   }

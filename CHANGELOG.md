@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- On Android, Sanctum can put the address books of its accounts into the Android contacts, so the phone
+  app and other apps know the names. They stay off until you allow it in the sync settings, now
+  called "Calendars and contacts" in the settings menu.
+  - Your own and shared address books sync, with photos and with the categories as groups, and each can
+    be left out. "Accounts" and "Recently contacted", which Nextcloud makes by itself, are listed but
+    off.
+  - For now contacts only come from the server. Other apps can read them, but not change them.
+  - A photo that a contact only links to is not loaded, because the link may come from someone else.
+  - In the Android settings, each address book shows as an account of its own next to the one of Sanctum.
+  - If DAVx5 already syncs these address books, switch them off there, or every contact shows twice.
+
 ## 0.9.1 – 2026-12-28
 
 Sanctum works with a screen reader, tasks can get a due date, and a server that does not answer no

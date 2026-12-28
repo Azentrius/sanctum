@@ -21,7 +21,7 @@ hidden until this works well and then come back one by one.
 - A new app icon: the shield of the earlier icon, gold on ink, with the dot of the word mark as the
   light inside; the start screen in ink and the notification icon follow it.
 
-## 3. Calendar sync with Android (calendars done in 0.9.0, contacts next)
+## 3. Sync with Android (calendars done in 0.9.0, contacts in progress)
 
 A native sync for Android, in stages; each stage is checked on a real device before the next one.
 The architecture, the stages and their checks are in [docs/native-sync.md](docs/native-sync.md).
@@ -39,10 +39,11 @@ The architecture, the stages and their checks are in [docs/native-sync.md](docs/
   the Android calendar, so there is one copy of the data, and every account syncs. The phone's
   calendar app reminds of the events. The editor sets location, repetition and reminders, moves
   events between calendars and leaves read-only calendars alone.
-- **Contacts:** the address books of all accounts in the Android contacts, the same way.
+- **Contacts:** the address books of all accounts in the Android contacts, the same way, in two
+  parts: first from the server to the device, read-only there, then the changes made on the device.
 
-The mapping between iCalendar and the Android calendar builds on DAVx5's open source libraries,
-which are also licensed under the GPL 3.0.
+The mapping between iCalendar or vCard and Android builds on DAVx5's open source
+libraries, which are also licensed under the GPL 3.0.
 
 ## 4. Tasks in Sanctum (shown again since 0.9.0)
 

@@ -12,4 +12,5 @@
     <exclude domain="sharedpref" path="sanctum_sync_credentials.xml" />
     <exclude domain="sharedpref" path="sanctum_cert_pins.xml" />
     <exclude domain="sharedpref" path="sanctum_sync_settings.xml" />
+    <exclude domain="sharedpref" path="sanctum_address_books.xml" />
 </full-backup-content>

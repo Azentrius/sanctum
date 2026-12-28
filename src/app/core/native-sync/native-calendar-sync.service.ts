@@ -13,8 +13,8 @@ export function isPendingChangesError(error: unknown): boolean {
 }
 
 /**
- * The calendar sync settings on Android: which accounts and calendars sync into the Android
- * calendar, how often, and calendar access. Thin over the native plugin; errors reach the caller.
+ * The sync settings on Android: which calendars and address books sync into the Android calendar and
+ * contacts, how often, and the access to both. Thin over the native plugin; errors reach the caller.
  */
 @Injectable({ providedIn: 'root' })
 export class NativeCalendarSyncService {
@@ -66,6 +66,20 @@ export class NativeCalendarSyncService {
       enabled,
       ...(discardChanges ? { discardChanges } : {}),
     });
+  }
+
+  /**
+   * Asks for access to the contacts, in a dialog or in the Android settings; true when it is
+   * granted. The native side then starts the sync of every account.
+   */
+  async requestContactsAccess(): Promise<boolean> {
+    const { granted } = await SanctumSync.requestContactsAccess();
+    return granted;
+  }
+
+  /** Switches one address book; switching off removes its contacts from the device. */
+  setAddressBookSync(accountId: string, url: string, enabled: boolean): Promise<void> {
+    return SanctumSync.setAddressBookSync({ accountId, url, enabled });
   }
 
   setInterval(minutes: number): Promise<void> {

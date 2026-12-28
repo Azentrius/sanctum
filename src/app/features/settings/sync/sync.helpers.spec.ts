@@ -11,6 +11,7 @@ const account = (overrides: Partial<NativeSyncAccountState> = {}): NativeSyncAcc
   name: 'alice@cloud.example.com',
   running: false,
   calendars: [],
+  addressBooks: [],
   ...overrides,
 });
 
@@ -41,7 +42,7 @@ describe('sync helpers', () => {
     expect(syncStatusKey(account())).toBe('NATIVE_SYNC.STATUS.PENDING');
   });
 
-  it('notes the conflicts of the last successful sync', () => {
+  it('notes the conflicts of the last sync, also when only the address books failed', () => {
     const last = (result: 'ok' | 'network', conflicts?: number) => ({
       finishedAt: 1,
       result,
@@ -50,7 +51,8 @@ describe('sync helpers', () => {
     });
     expect(conflictCount(account({ lastSync: last('ok', 2) }))).toBe(2);
     expect(conflictCount(account({ lastSync: last('ok') }))).toBe(0);
-    expect(conflictCount(account({ lastSync: last('network', 2) }))).toBe(0);
+    expect(conflictCount(account({ lastSync: last('network', 2) }))).toBe(2);
+    expect(conflictCount(account({ lastSync: last('network', 0) }))).toBe(0);
     expect(conflictCount(account({ running: true, lastSync: last('ok', 2) }))).toBe(0);
     expect(conflictCount(account())).toBe(0);
   });
@@ -70,6 +72,32 @@ describe('sync helpers', () => {
       expect(typeof lookup(de, `NATIVE_SYNC.${key}`), key).toBe('string');
     }
     expect(lookup(en, 'NATIVE_SYNC.DOWNLOAD_ONLY')).toBeUndefined();
+  });
+
+  it('has the texts about contacts in English and German', () => {
+    const keys = [
+      'TITLE',
+      'HINT',
+      'IN_SETTINGS',
+      'GRANT',
+      'DENIED',
+      'PRIVACY',
+      'EDITING',
+      'DAVX5',
+      'ADDRESS_BOOK',
+    ];
+    for (const key of keys) {
+      expect(typeof lookup(en, `NATIVE_SYNC.CONTACTS.${key}`), key).toBe('string');
+      expect(typeof lookup(de, `NATIVE_SYNC.CONTACTS.${key}`), key).toBe('string');
+    }
+  });
+
+  it('names the button for contacts after what it shows', () => {
+    for (const texts of [en, de]) {
+      const { CONTACTS, PERMISSION_GRANT } = texts.NATIVE_SYNC;
+      expect(CONTACTS.GRANT.toLowerCase()).toContain(PERMISSION_GRANT.toLowerCase());
+      expect(CONTACTS.ADDRESS_BOOK).toContain('{{name}}');
+    }
   });
 
   it('has a text in English and German for every outcome', () => {

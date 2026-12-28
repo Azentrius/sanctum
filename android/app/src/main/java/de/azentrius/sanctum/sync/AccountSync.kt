@@ -10,6 +10,7 @@ import at.bitfire.dav4jvm.ktor.exception.DavException
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.dav4jvm.ktor.exception.UnauthorizedException
 import de.azentrius.sanctum.CertPinStore
+import de.azentrius.sanctum.LocalNetwork
 import io.ktor.http.Url
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -71,7 +72,10 @@ internal class AccountSync(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            val code = codeOf(e)
+            val code = when {
+                LocalNetwork.causes(context, account.serverUrl, e) -> SyncOutcome.Code.LOCAL_NETWORK
+                else -> codeOf(e)
+            }
             // No message: it may name the server or the account
             logger.log(Level.WARNING, "Sync failed: ${code.wire} (${e.javaClass.simpleName})")
             outcome(code)

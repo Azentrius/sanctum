@@ -2,6 +2,7 @@
 import { Capacitor, CapacitorHttp, HttpOptions, HttpResponse } from '@capacitor/core';
 
 import { CertPin } from '../security/cert-pin.plugin';
+import { notifyIfLocalNetworkBlocked } from '../local-network/local-network.hook';
 import { notifyCertPinTransportError } from '../security/cert-pin-transport.hook';
 import { isCertPinMismatchError } from '../security/cert-pin.util';
 
@@ -41,6 +42,7 @@ export async function nativeHttpRequest(options: HttpOptions): Promise<HttpRespo
     if (isCertPinMismatchError(error)) {
       notifyCertPinTransportError(error, normalized.url);
     }
+    notifyIfLocalNetworkBlocked(error);
     throw error;
   }
 }

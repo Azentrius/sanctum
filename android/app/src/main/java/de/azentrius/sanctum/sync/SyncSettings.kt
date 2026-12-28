@@ -75,6 +75,8 @@ data class SyncOutcome(val finishedAt: Long, val code: Code, val changes: Int = 
         /** The server's certificate does not match its pin, or TLS failed. */
         CERTIFICATE("certificate", false),
         NETWORK("network", true),
+        /** The server is in the local network and Android 17 keeps the app out of it. */
+        LOCAL_NETWORK("local_network", false),
         SERVER("server", true),
         ERROR("error", false),
     }

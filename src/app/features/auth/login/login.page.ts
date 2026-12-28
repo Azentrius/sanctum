@@ -12,6 +12,7 @@ import { AriaLabelDirective } from '../../../shared/directives/aria-label.direct
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/auth/safe-return-url';
 import { normalizeServerUrl } from '../../../core/auth/server-url.util';
+import { LocalNetworkService } from '../../../core/local-network/local-network.service';
 
 function prefilledServerUrl(state: unknown): string {
   const value = (state as { serverUrl?: unknown } | null | undefined)?.serverUrl;
@@ -27,6 +28,7 @@ function prefilledServerUrl(state: unknown): string {
 })
 export class LoginPage {
   private readonly authService = inject(AuthService);
+  private readonly localNetwork = inject(LocalNetworkService);
   private readonly router = inject(Router);
   private readonly loadingCtrl = inject(LoadingController);
   private readonly toastCtrl = inject(ToastController);
@@ -41,15 +43,20 @@ export class LoginPage {
       return;
     }
 
-    const loading = await this.loadingCtrl.create({
-      message: this.translate.instant('AUTH.WAITING'),
-      spinner: 'crescent',
-    });
-    await loading.present();
     this.isLoading = true;
+    let loading: HTMLIonLoadingElement | undefined;
 
     try {
-      await this.authService.startLogin(normalizeServerUrl(this.serverUrl));
+      const serverUrl = normalizeServerUrl(this.serverUrl);
+      if (!(await this.localNetwork.ensureAccess(serverUrl))) {
+        throw new Error(this.translate.instant('LOCAL_NETWORK.DENIED'));
+      }
+      loading = await this.loadingCtrl.create({
+        message: this.translate.instant('AUTH.WAITING'),
+        spinner: 'crescent',
+      });
+      await loading.present();
+      await this.authService.startLogin(serverUrl);
       const returnUrl = safeReturnUrl(history.state?.returnUrl);
       await this.router.navigate([returnUrl], { replaceUrl: true });
     } catch (err: unknown) {
@@ -65,7 +72,7 @@ export class LoginPage {
       });
       await toast.present();
     } finally {
-      await loading.dismiss();
+      await loading?.dismiss();
       this.isLoading = false;
     }
   }

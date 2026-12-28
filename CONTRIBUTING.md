@@ -12,7 +12,7 @@ cd sanctum
 npm ci
 ```
 
-You need Node.js 24 with npm; for Android also JDK 21 and the Android SDK (compile SDK 36). The
+You need Node.js 24 with npm; for Android also JDK 21 and the Android SDK (compile SDK 37). The
 [README](README.md) shows how to build the app.
 
 ## Tests and checks

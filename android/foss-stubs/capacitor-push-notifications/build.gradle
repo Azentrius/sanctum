@@ -6,7 +6,6 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
@@ -16,5 +15,5 @@ android {
 
 dependencies {
     implementation project(':capacitor-android')
-    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
 }

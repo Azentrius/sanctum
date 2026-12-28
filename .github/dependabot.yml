@@ -49,8 +49,8 @@ updates:
       - dependency-name: "@fullcalendar/*"
         update-types:
           - "version-update:semver-major"
-      # A new Capacitor major needs the core, the platforms and all plugins at once, and Capacitor 9 also
-      # needs AGP 9 and Gradle 9. That is a migration of its own, in one pull request.
+      # A new Capacitor major needs the core, the platforms and all plugins at once, and often a new AGP
+      # and Gradle. That is a migration of its own, in one pull request.
       - dependency-name: "@capacitor/*"
         update-types:
           - "version-update:semver-major"
@@ -84,15 +84,6 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    ignore:
-      # Held with AGP 8.13, which cannot load Gradle 9.
-      - dependency-name: "gradle-wrapper"
-        update-types:
-          - "version-update:semver-major"
-      # AGP is held at 8.13 on purpose; AGP 9 is a migration of its own.
-      - dependency-name: "com.android.tools.build:gradle"
-        update-types:
-          - "version-update:semver-major"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

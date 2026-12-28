@@ -2,6 +2,7 @@
 package de.azentrius.sanctum;
 
 import android.os.Bundle;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 import de.azentrius.sanctum.sync.SanctumSyncPlugin;
 
@@ -15,5 +16,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DistributionFlavorPlugin.class);
         registerPlugin(SanctumSyncPlugin.class);
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
     }
 }

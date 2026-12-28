@@ -22,10 +22,10 @@ import { AriaLabelDirective } from '../../directives/aria-label.directive';
       <ion-toolbar>
         @if (backHref) {
         <ion-buttons slot="start">
-          <ion-back-button [defaultHref]="backHref"></ion-back-button>
+          <ion-back-button [defaultHref]="backHref" [appAriaLabel]="'APP.BACK' | translate"></ion-back-button>
         </ion-buttons>
         }
-        <ion-title>{{ title }}</ion-title>
+        <ion-title role="heading" aria-level="1">{{ title }}</ion-title>
         <ion-buttons slot="end">
           <ng-content select="[headerActions]"></ng-content>
           @if (searchShown) {
@@ -38,7 +38,12 @@ import { AriaLabelDirective } from '../../directives/aria-label.directive';
             <ion-icon slot="icon-only" name="search-outline"></ion-icon>
           </ion-button>
           }
-          <ion-button fill="clear" (click)="openSettings()" [appAriaLabel]="settingsLabel" appAiHint="Open the settings side menu">
+          <ion-button
+            fill="clear"
+            (click)="openSettings()"
+            [appAriaLabel]="'SETTINGS.TITLE' | translate"
+            appAiHint="Open the settings side menu"
+          >
             <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -50,7 +55,6 @@ import { AriaLabelDirective } from '../../directives/aria-label.directive';
 export class PageHeaderComponent {
   @Input() title = '';
   @Input() backHref?: string;
-  @Input() settingsLabel = 'Einstellungen';
 
   private readonly menu = inject(MenuController);
   private readonly quickSwitcher = inject(QuickSwitcherFacade);

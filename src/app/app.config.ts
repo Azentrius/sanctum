@@ -108,8 +108,13 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection(),
     importProvidersFrom(
-      // No ripple: pressed surfaces change colour instead (design system, "Zustände").
-      IonicModule.forRoot({ rippleEffect: false }),
+      IonicModule.forRoot({
+        // No ripple: pressed surfaces change colour instead (design system, "Zustände").
+        rippleEffect: false,
+        // A new page takes the focus on its title, so screen readers say which page it is; going
+        // back returns to the control used last.
+        focusManagerPriority: ['heading'],
+      }),
       IonicStorageModule.forRoot({
         name: SANCTUM_CACHE_DB_NAME,
         version: 1,

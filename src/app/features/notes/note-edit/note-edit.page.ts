@@ -15,6 +15,7 @@ import { ConnectivityService } from '../../../core/connectivity/connectivity.ser
 import { isNotesConflictError } from '../../../core/notes/notes-conflict.error';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
 import { MarkdownViewComponent } from '../../../shared/components/markdown-view/markdown-view.component';
+import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 
 @Component({
   selector: 'app-note-edit',
@@ -27,6 +28,7 @@ import { MarkdownViewComponent } from '../../../shared/components/markdown-view/
     IonicModule,
     TranslatePipe,
     MarkdownViewComponent,
+    AriaLabelDirective,
   ],
 })
 export class NoteEditPage implements OnInit, OnDestroy {

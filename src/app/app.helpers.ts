@@ -32,3 +32,23 @@ export function shouldNavigateToAppLock(
   }
   return true;
 }
+
+/** Set by Ionic on the control that had the focus when its page was left, never taken off again. */
+const LAST_FOCUS = 'ion-last-focus';
+
+/**
+ * Takes Ionic's mark off the other controls of a page once one gets the focus. On the way back to
+ * the page Ionic goes to the first mark it finds, which would be any control used there before.
+ */
+export function forgetEarlierFocus(focused: EventTarget | null): void {
+  if (!(focused instanceof Element)) {
+    return;
+  }
+  // The settings menu and dialogs are directly in the app, the marks of the pages are not theirs
+  const page = focused.closest('.ion-page:not(ion-app)');
+  for (const marked of Array.from(page?.querySelectorAll(`[${LAST_FOCUS}]`) ?? [])) {
+    if (marked !== focused) {
+      marked.removeAttribute(LAST_FOCUS);
+    }
+  }
+}

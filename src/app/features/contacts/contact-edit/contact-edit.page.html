@@ -6,7 +6,7 @@
         <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>
+    <ion-title role="heading" aria-level="1">
       {{ (isEdit ? 'CONTACT.EDIT_TITLE' : 'CONTACT.NEW_TITLE') | translate }}
     </ion-title>
     <ion-buttons slot="end">
@@ -147,14 +147,21 @@
     <div class="section-gap"></div>
     <ion-item lines="full">
       <ion-label>{{ 'CONTACT.BIRTHDAY' | translate }}</ion-label>
-      <ion-datetime-button datetime="birthday" slot="end"></ion-datetime-button>
-      <ion-modal [keepContentsMounted]="true">
+      <ion-datetime-button
+        datetime="birthday"
+        slot="end"
+        [appDatetimeButtonLabel]="'CONTACT.BIRTHDAY' | translate"
+      ></ion-datetime-button>
+      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'CONTACT.BIRTHDAY' | translate">
         <ng-template>
           <ion-datetime
+            appDatetimeNames
             id="birthday"
             presentation="date"
             formControlName="birthday"
             [showDefaultButtons]="true"
+            [cancelText]="'APP.CANCEL' | translate"
+            [doneText]="'APP.OK' | translate"
           ></ion-datetime>
         </ng-template>
       </ion-modal>

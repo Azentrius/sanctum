@@ -11,6 +11,7 @@ import { NotesService } from '../../../core/notes/notes.service';
 import { ConnectivityService } from '../../../core/connectivity/connectivity.service';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
 import { MarkdownViewComponent } from '../../../shared/components/markdown-view/markdown-view.component';
+import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { formatNoteModified } from '../notes.helpers';
 
 @Component({
@@ -18,7 +19,7 @@ import { formatNoteModified } from '../notes.helpers';
   templateUrl: './note-detail.page.html',
   styleUrls: ['./note-detail.page.scss'],
   standalone: true,
-  imports: [CommonModule, IonicModule, TranslatePipe, MarkdownViewComponent],
+  imports: [CommonModule, IonicModule, TranslatePipe, MarkdownViewComponent, AriaLabelDirective],
 })
 export class NoteDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);

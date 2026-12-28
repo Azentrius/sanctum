@@ -6,9 +6,10 @@
         icon="close-outline"
         text=""
         defaultHref="/tabs/calendar"
+        [appAriaLabel]="'APP.CLOSE' | translate"
       ></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ 'NATIVE_SYNC.TITLE' | translate }}</ion-title>
+    <ion-title role="heading" aria-level="1">{{ 'NATIVE_SYNC.TITLE' | translate }}</ion-title>
   </ion-toolbar>
 </ion-header>
 

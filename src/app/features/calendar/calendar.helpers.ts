@@ -6,6 +6,7 @@ import type { LocaleInput } from '@fullcalendar/core';
 
 import { AccountCalendar, CalendarEvent } from '../../core/accounts/account.model';
 import { SyncStatus } from '../../core/caldav/sync.service';
+import { Speech, eventName } from './calendar-names.helpers';
 
 export function getBufferedRangeStart(date: Date): Date {
   const start = new Date(date);
@@ -22,20 +23,26 @@ export function getBufferedRangeEnd(date: Date): Date {
 export function mapEventsToFullCalendar(
   events: CalendarEvent[],
   calendars: AccountCalendar[],
-  noTitleLabel: string,
+  speech: Speech,
 ): EventInput[] {
   return events.map((event) => {
     const calendar = calendars.find((item) => item.id === event.calendarId);
+    const title = event.title || speech.translate('EVENT.NO_TITLE');
+    const spokenName = eventName({ ...event, title }, calendar?.displayName, speech);
     return {
-      id: event.id,
-      title: event.title || noTitleLabel,
+      // FullCalendar keeps the element of an event as long as its id stays the same, and
+      // `eventDidMount` names it only once. So an event with a new name has to be a new one.
+      id: `${event.id} ${spokenName}`,
+      title,
       start: event.start.toISOString(),
       end: event.end?.toISOString(),
       allDay: event.allDay,
       backgroundColor: calendar?.color ?? '#0082c9',
       borderColor: calendar?.color ?? '#0082c9',
       extendedProps: {
+        eventId: event.id,
         calendarId: event.calendarId,
+        spokenName,
         description: event.description,
       },
     };

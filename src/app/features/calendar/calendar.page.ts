@@ -11,8 +11,10 @@ import {
 import {
   CalendarOptions,
   DateSelectArg,
+  DayCellContentArg,
   EventClickArg,
   EventInput,
+  EventMountArg,
 } from '@fullcalendar/core';
 import deLocale from '@fullcalendar/core/locales/de';
 import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
@@ -29,8 +31,10 @@ import { AccountCalendar } from '../../core/accounts/account.model';
 import { SyncService, SyncStatus } from '../../core/caldav/sync.service';
 import { CALENDAR_SOURCE } from '../../core/calendar-source/calendar-source';
 import { ConnectivityService } from '../../core/connectivity/connectivity.service';
+import { TranslationService } from '../../core/i18n/translation.service';
 import { APP_MODULES } from '../../core/modules/app-modules';
 import { OfflineReadFacade } from '../../core/connectivity/offline-read.facade';
+import { Speech, chipName, dayName } from './calendar-names.helpers';
 import {
   getBufferedRangeEnd,
   getBufferedRangeStart,
@@ -70,6 +74,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
   private readonly toastCtrl = inject(ToastController);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly translate = inject(TranslateService);
+  private readonly translationService = inject(TranslationService);
   private readonly connectivity = inject(ConnectivityService);
   private readonly offlineRead = inject(OfflineReadFacade);
 
@@ -140,6 +145,14 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
     datesSet: () => {
       void this.reloadEvents();
     },
+    eventDidMount: (arg: EventMountArg) => {
+      this.nameEvent(arg);
+    },
+    views: {
+      dayGridMonth: {
+        dayCellContent: (arg: DayCellContentArg) => this.dayNumber(arg),
+      },
+    },
     longPressDelay: 300,
     eventLongPressDelay: 300,
   };
@@ -153,6 +166,8 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
       .pipe(takeUntil(this.destroy$))
       .subscribe(({ lang }) => {
         this.applyFullCalendarLocale(lang);
+        // The events still have their names for screen readers in the old language
+        void this.reloadEvents();
       });
 
     this.source.changed
@@ -275,7 +290,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
       const fcEvents = mapEventsToFullCalendar(
         rawEvents,
         this.calendars,
-        this.translate.instant('EVENT.NO_TITLE'),
+        this.speech,
       );
 
       this.calendarOptions = {
@@ -316,7 +331,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
   }
 
   onEventClick(arg: EventClickArg): void {
-    const eventId = arg.event.id;
+    const eventId: string = arg.event.extendedProps['eventId'];
     if (!eventId) {
       return;
     }
@@ -353,8 +368,42 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
     });
   }
 
+  chipName(calendar: AccountCalendar): string {
+    return chipName(calendar.displayName, this.syncStatusMap.get(calendar.accountId), this.speech);
+  }
+
   syncStatusIcon(accountId: string): string {
     return syncStatusIconFor(this.syncStatusMap.get(accountId));
+  }
+
+  private get speech(): Speech {
+    return {
+      locale: this.translationService.datetimeLocale,
+      translate: (key, params) => this.translate.instant(key, params),
+    };
+  }
+
+  /**
+   * FullCalendar renders time and title as two texts in a link without a target. As a button with one
+   * name, an event is a single stop for screen readers. The agenda is a table and reads well as it is.
+   */
+  private nameEvent({ el, event, view, isMirror }: EventMountArg): void {
+    if (isMirror || view.type.startsWith('list')) {
+      return;
+    }
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', event.extendedProps['spokenName']);
+  }
+
+  /** The number of a day in the month, with the whole date for screen readers on top. */
+  private dayNumber({ date, dayNumberText, isToday }: DayCellContentArg): { domNodes: Node[] } {
+    const number = document.createElement('span');
+    number.textContent = dayNumberText;
+    number.setAttribute('aria-hidden', 'true');
+    const spoken = document.createElement('span');
+    spoken.textContent = dayName(date, isToday, this.speech);
+    spoken.className = 'spoken-date';
+    return { domNodes: [number, spoken] };
   }
 
   private async refreshOfflineBanner(): Promise<void> {

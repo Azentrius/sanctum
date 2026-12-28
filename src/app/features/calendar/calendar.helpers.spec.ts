@@ -5,6 +5,7 @@ import enLocale from '@fullcalendar/core/locales/en-gb';
 
 import type { AccountCalendar, CalendarEvent } from '../../core/accounts/account.model';
 import type { SyncStatus } from '../../core/caldav/sync.service';
+import type { Speech } from './calendar-names.helpers';
 import {
   getBufferedRangeEnd,
   getBufferedRangeStart,
@@ -37,6 +38,11 @@ const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...overrides,
 });
 
+const speech = (locale: string): Speech => ({
+  locale,
+  translate: (key, params = {}) => [locale, key, ...Object.values(params)].join(' '),
+});
+
 describe('getBufferedRangeStart/End', () => {
   it('extends the range by one month on each side', () => {
     const anchor = new Date('2024-06-15T12:00:00Z');
@@ -52,16 +58,33 @@ describe('mapEventsToFullCalendar', () => {
     const mapped = mapEventsToFullCalendar(
       [event(), event({ title: '', calendarId: 'missing' })],
       [cal()],
-      '(No title)',
+      speech('en-GB'),
     );
     expect(mapped[0]).toMatchObject({
-      id: 'evt-1',
       title: 'Standup',
       backgroundColor: '#ff5500',
       allDay: false,
+      extendedProps: { eventId: 'evt-1', calendarId: 'cal-1' },
     });
-    expect(mapped[1].title).toBe('(No title)');
+    expect(mapped[1].title).toBe('en-GB EVENT.NO_TITLE');
     expect(mapped[1].backgroundColor).toBe('#0082c9');
+  });
+
+  describe('id', () => {
+    const map = (overrides: Partial<CalendarEvent> = {}, locale = 'en-GB') =>
+      mapEventsToFullCalendar([event(overrides)], [cal()], speech(locale))[0];
+
+    it('stays while the event sounds the same, so it keeps the focus over a sync', () => {
+      expect(map({ etag: 'new', description: 'Bring notes' }).id).toBe(map().id);
+    });
+
+    it('changes with the spoken name, which FullCalendar would not update otherwise', () => {
+      const later = { start: new Date('2024-06-12T11:00:00Z'), end: new Date('2024-06-12T12:00:00Z') };
+
+      expect(map({ title: 'Review' }).id).not.toBe(map().id);
+      expect(map(later).id).not.toBe(map().id);
+      expect(map({}, 'de-DE').id).not.toBe(map().id);
+    });
   });
 });
 

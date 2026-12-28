@@ -8,6 +8,17 @@
   language of the app.
 - The buttons of the task lists above the tasks keep their full name. With several lists they were
   squeezed and cut off.
+- With a screen reader such as TalkBack:
+  - A task can be ticked off. Its checkbox and the button that opens it are two separate controls.
+  - Events in the month, week and day view are one stop each, with title, day, time and calendar,
+    and the days of the month say their whole date.
+  - The buttons that show or hide a calendar or a task list say whether they are on.
+  - Date and time fields say what they are for, such as start or end, and the date picker says which
+    day is chosen.
+  - A new page starts on its title, so it says which page it is.
+  - The button for a new event is called "New event", and the entries of the settings menu say
+    whether the app lock is on.
+  - The back button and the date and time pickers speak the language of the app.
 
 ## 0.9.0 – 2026-12-28
 

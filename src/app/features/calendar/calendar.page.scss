@@ -187,6 +187,15 @@
       font-size: 13px;
     }
 
+    /* Lies over the number, so touching a day finds its date; screen readers skip hidden text */
+    .spoken-date {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      color: transparent;
+    }
+
     .fc-col-header-cell-cushion {
       color: var(--text-subtle) !important;
       font-weight: 500;

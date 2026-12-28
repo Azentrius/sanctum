@@ -55,6 +55,24 @@ class FakeIonFabButton extends FakeIonicElement {
   }
 }
 
+/** Names itself in English, whatever comes later. */
+class FakeIonBackButton extends FakeIonFabButton {
+  protected override render(): HTMLElement {
+    const button = super.render();
+    button.setAttribute('aria-label', 'back');
+    return button;
+  }
+}
+
+class FakeIonModal extends FakeIonicElement {
+  protected render(): HTMLElement {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('part', 'content');
+    return this.attachShadow({ mode: 'open' }).appendChild(dialog);
+  }
+}
+
 class FakeIonToggle extends FakeIonicElement {
   protected render(): null {
     this.setAttribute('role', 'switch');
@@ -70,6 +88,8 @@ class FakeIonToggle extends FakeIonicElement {
   template: `
     <ion-input [appAriaLabel]="label()"></ion-input>
     <ion-fab-button [appAriaLabel]="label()"></ion-fab-button>
+    <ion-back-button [appAriaLabel]="label()"></ion-back-button>
+    <ion-modal [appAriaLabel]="label()"></ion-modal>
     <ion-toggle [appAriaLabel]="label()"></ion-toggle>
   `,
 })
@@ -106,6 +126,8 @@ describe('AriaLabelDirective', () => {
     const controls: Record<string, (host: HTMLElement) => HTMLElement | null | undefined> = {
       'ion-input': (host) => host.querySelector('input'),
       'ion-fab-button': (host) => host.shadowRoot?.querySelector('button'),
+      'ion-back-button': (host) => host.shadowRoot?.querySelector('button'),
+      'ion-modal': (host) => host.shadowRoot?.querySelector('[role="dialog"]'),
       'ion-toggle': (host) => host,
     };
     const names = Object.keys(controls);
@@ -127,6 +149,8 @@ describe('AriaLabelDirective', () => {
     beforeAll(() => {
       customElements.define('ion-input', FakeIonInput);
       customElements.define('ion-fab-button', FakeIonFabButton);
+      customElements.define('ion-back-button', FakeIonBackButton);
+      customElements.define('ion-modal', FakeIonModal);
       customElements.define('ion-toggle', FakeIonToggle);
     });
 

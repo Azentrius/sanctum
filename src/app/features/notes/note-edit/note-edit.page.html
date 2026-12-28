@@ -2,9 +2,9 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="isEdit ? '/notes/' + (original?.id ?? '') : '/notes'"></ion-back-button>
+      <ion-back-button [defaultHref]="isEdit ? '/notes/' + (original?.id ?? '') : '/notes'" [appAriaLabel]="'APP.BACK' | translate"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ (isEdit ? 'notes.EDIT_TITLE' : 'notes.NEW_TITLE') | translate }}</ion-title>
+    <ion-title role="heading" aria-level="1">{{ (isEdit ? 'notes.EDIT_TITLE' : 'notes.NEW_TITLE') | translate }}</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="togglePreview()" (keydown.enter)="togglePreview()" (keydown.space)="togglePreview(); $event.preventDefault()" fill="clear">
         {{ (previewMode ? 'notes.EDIT_MODE' : 'notes.PREVIEW_MODE') | translate }}

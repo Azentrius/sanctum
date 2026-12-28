@@ -14,6 +14,9 @@ import { AddressBook, Contact, ContactAddress } from '../../../core/carddav/cont
 import { ContactService } from '../../../core/carddav/contact.service';
 import { ConnectivityService } from '../../../core/connectivity/connectivity.service';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
+import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
+import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
+import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
 
 const FIELD_TYPES = ['home', 'work', 'cell', 'main', 'other'];
 
@@ -22,7 +25,15 @@ const FIELD_TYPES = ['home', 'work', 'cell', 'main', 'other'];
   templateUrl: './contact-edit.page.html',
   styleUrls: ['./contact-edit.page.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, TranslatePipe],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    IonicModule,
+    TranslatePipe,
+    AriaLabelDirective,
+    DatetimeButtonLabelDirective,
+    DatetimeNamesDirective,
+  ],
 })
 export class ContactEditPage implements OnInit, OnDestroy {
   form!: FormGroup;

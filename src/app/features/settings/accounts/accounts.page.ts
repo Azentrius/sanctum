@@ -8,13 +8,14 @@ import { Observable } from 'rxjs';
 
 import { NextcloudAccount } from '../../../core/accounts/account.model';
 import { AccountService } from '../../../core/accounts/account.service';
+import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 
 @Component({
   selector: 'app-accounts',
   templateUrl: './accounts.page.html',
   styleUrls: ['./accounts.page.scss'],
   standalone: true,
-  imports: [CommonModule, IonicModule, TranslatePipe],
+  imports: [CommonModule, IonicModule, TranslatePipe, AriaLabelDirective],
 })
 export class AccountsPage implements OnInit {
   private readonly accountService = inject(AccountService);

@@ -15,6 +15,8 @@ import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-w
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { toLocalDateTimeString } from '../../../utils/timezone.util';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
+import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
+import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
 import {
   allDayEnd,
   isSeriesOccurrence,
@@ -58,7 +60,15 @@ interface EventFormValue {
   templateUrl: './event-edit.page.html',
   styleUrls: ['./event-edit.page.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IonicModule, TranslatePipe, AriaLabelDirective],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    IonicModule,
+    TranslatePipe,
+    AriaLabelDirective,
+    DatetimeButtonLabelDirective,
+    DatetimeNamesDirective,
+  ],
 })export class EventEditPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);

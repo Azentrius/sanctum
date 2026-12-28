@@ -6,9 +6,10 @@
         icon="close-outline"
         text=""
         defaultHref="/tabs/home"
+        [appAriaLabel]="'APP.CLOSE' | translate"
       ></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ 'SETTINGS.SECTION_LANGUAGE' | translate }}</ion-title>
+    <ion-title role="heading" aria-level="1">{{ 'SETTINGS.SECTION_LANGUAGE' | translate }}</ion-title>
   </ion-toolbar>
 </ion-header>
 

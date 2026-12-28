@@ -22,6 +22,7 @@ import { AriaLabelDirective } from '../../../shared/directives/aria-label.direct
 import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
 import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
 import { toLocalDateTimeString } from '../../../utils/timezone.util';
+import { dueOn } from './task-edit.helpers';
 
 @Component({
   selector: 'app-task-edit',
@@ -85,7 +86,8 @@ export class TaskEditPage implements OnInit {
     this.form = this.fb.group({
       title: ['', Validators.required],
       listId: ['', Validators.required],
-      due: [''],
+      // Empty text would leave the field without a button
+      due: [null as string | null],
       description: [''],
       completed: [false],
       priority: [''],
@@ -109,7 +111,7 @@ export class TaskEditPage implements OnInit {
       this.form.patchValue({
         title: this.task.title,
         listId: this.task.listId,
-        due: this.task.due ? toLocalDateTimeString(this.task.due) : '',
+        due: this.task.due ? toLocalDateTimeString(this.task.due) : null,
         description: this.task.description ?? '',
         completed: this.task.completed,
         priority: this.task.priority ?? '',
@@ -174,14 +176,14 @@ export class TaskEditPage implements OnInit {
     value: {
       listId: string;
       title: string;
-      due: string;
+      due: string | null | undefined;
       description: string;
       completed: boolean;
       priority: TaskPriority | '';
       status: TaskStatus;
     },
   ): Promise<void> {
-    const due = value.due ? new Date(value.due) : undefined;
+    const due = dueOn(value.due, this.task?.due);
     const completed = value.completed || value.status === 'COMPLETED';
     const status: TaskStatus = completed ? 'COMPLETED' : value.status;
     const priority = value.priority === '' ? undefined : value.priority;

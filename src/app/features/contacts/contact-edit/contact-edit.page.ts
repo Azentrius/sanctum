@@ -17,6 +17,7 @@ import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-w
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
 import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
+import { toLocalDateTimeString } from '../../../utils/timezone.util';
 
 const FIELD_TYPES = ['home', 'work', 'cell', 'main', 'other'];
 
@@ -220,7 +221,7 @@ export class ContactEditPage implements OnInit, OnDestroy {
       lastName: contact.lastName ?? '',
       organization: contact.organization ?? '',
       notes: contact.notes ?? '',
-      birthday: contact.birthday ? contact.birthday.toISOString() : null,
+      birthday: contact.birthday ? toLocalDateTimeString(contact.birthday) : null,
       accountId: contact.accountId,
       addressBookId: contact.addressBookId,
     });

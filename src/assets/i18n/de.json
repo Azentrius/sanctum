@@ -362,7 +362,9 @@
     "MINUTE": "Minute",
     "DAY_PERIOD": "Tageshälfte",
     "TODAY": "heute",
-    "SELECTED": "ausgewählt"
+    "SELECTED": "ausgewählt",
+    "NOT_SET": "Nicht gesetzt",
+    "REMOVE": "Entfernen"
   },
   "COMMON": {
     "APP": "App",

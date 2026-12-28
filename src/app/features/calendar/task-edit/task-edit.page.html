@@ -51,8 +51,13 @@
         datetime="dtDue"
         slot="end"
         [appDatetimeButtonLabel]="'TASK.FIELD_DUE' | translate"
-      ></ion-datetime-button>
-      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'TASK.FIELD_DUE' | translate">
+      >
+        @if (!form.value.due) {
+        <!-- Ionic would show the current day, as if it were set -->
+        <span slot="date-target">{{ 'DATETIME.NOT_SET' | translate }}</span>
+        }
+      </ion-datetime-button>
+      <ion-modal #dueModal [keepContentsMounted]="true" [appAriaLabel]="'TASK.FIELD_DUE' | translate">
         <ng-template>
           <ion-datetime
             appDatetimeNames
@@ -61,6 +66,12 @@
             presentation="date"
             [locale]="datetimeLocale"
             [firstDayOfWeek]="1"
+            [showDefaultButtons]="true"
+            [showClearButton]="!!form.value.due"
+            [cancelText]="'APP.CANCEL' | translate"
+            [clearText]="'DATETIME.REMOVE' | translate"
+            [doneText]="'APP.OK' | translate"
+            (ionChange)="$event.detail.value || dueModal.dismiss()"
           ></ion-datetime>
         </ng-template>
       </ion-modal>

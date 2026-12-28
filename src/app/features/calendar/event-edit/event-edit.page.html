@@ -53,6 +53,29 @@
       ></ion-toggle>
     </ion-item>
 
+    <!-- Two fields: the button notices no change between a date and a date with a time -->
+    @if (form.value.allDay) {
+    <ion-item lines="full">
+      <ion-label>{{ 'EVENT.FIELD_START' | translate }}</ion-label>
+      <ion-datetime-button
+        datetime="dtStartDay"
+        slot="end"
+        [appDatetimeButtonLabel]="'EVENT.FIELD_START' | translate"
+      ></ion-datetime-button>
+      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'EVENT.FIELD_START' | translate">
+        <ng-template>
+          <ion-datetime
+            appDatetimeNames
+            id="dtStartDay"
+            formControlName="start"
+            presentation="date"
+            [locale]="datetimeLocale"
+            [firstDayOfWeek]="1"
+          ></ion-datetime>
+        </ng-template>
+      </ion-modal>
+    </ion-item>
+    } @else {
     <ion-item lines="full">
       <ion-label>{{ 'EVENT.FIELD_START' | translate }}</ion-label>
       <ion-datetime-button
@@ -66,7 +89,7 @@
             appDatetimeNames
             id="dtStart"
             formControlName="start"
-            [presentation]="form.value.allDay ? 'date' : 'date-time'"
+            presentation="date-time"
             [locale]="datetimeLocale"
             [firstDayOfWeek]="1"
           ></ion-datetime>
@@ -74,7 +97,6 @@
       </ion-modal>
     </ion-item>
 
-    @if (!form.value.allDay) {
     <ion-item lines="full">
       <ion-label>{{ 'EVENT.FIELD_END' | translate }}</ion-label>
       <ion-datetime-button

@@ -5,8 +5,9 @@ export type IonicElement = HTMLElement & { componentOnReady?: () => Promise<unkn
 
 /**
  * Keeps names inside the shadow root of an Ionic component up to date: calls `write` once the
- * component is ready and after every change in there, so also when Ionic renders its own text again.
- * `write` must leave a name alone that is right already, or it would call itself forever.
+ * component is ready and after every change in there or in the text passed to it, so also when Ionic
+ * renders its own text again. `write` must leave a name alone that is right already, or it would
+ * call itself forever.
  *
  * Returns a function that stops it.
  */
@@ -32,6 +33,8 @@ export function keepShadowNames(
         characterData: true,
         attributeFilter: ['aria-label', 'aria-selected'],
       });
+      // Text passed in from outside
+      observer.observe(el, { subtree: true, childList: true, characterData: true });
     });
   });
 

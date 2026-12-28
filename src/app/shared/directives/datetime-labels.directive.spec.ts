@@ -11,12 +11,17 @@ import { DatetimeNamesDirective } from './datetime-names.directive';
   imports: [DatetimeButtonLabelDirective, DatetimeNamesDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
-    <fake-datetime-button [appDatetimeButtonLabel]="label()"></fake-datetime-button>
+    <fake-datetime-button [appDatetimeButtonLabel]="label()">
+      @if (empty()) {
+        <span slot="date-target">Nicht gesetzt</span>
+      }
+    </fake-datetime-button>
     <fake-datetime appDatetimeNames></fake-datetime>
   `,
 })
 class HostComponent {
   readonly label = signal('Beginn');
+  readonly empty = signal(false);
 }
 
 /** Stand-ins with what Ionic renders into the shadow roots, as far as the names go. */
@@ -24,7 +29,8 @@ class FakeDatetimeButton extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' }).innerHTML =
-      `<button id="date-button">28. Dez. 2026</button><button id="time-button">14:00</button>`;
+      `<button id="date-button"><slot name="date-target">28. Dez. 2026</slot></button>` +
+      `<button id="time-button">14:00</button>`;
   }
 }
 
@@ -95,6 +101,20 @@ describe('names of the date fields', () => {
       await settle();
 
       expect(nameOf('fake-datetime-button', '#time-button')).toBe('Beginn, 15:30');
+    });
+
+    it('says the text a field shows instead of a date', async () => {
+      fixture.componentInstance.empty.set(true);
+      fixture.detectChanges();
+      await settle();
+
+      expect(nameOf('fake-datetime-button', '#date-button')).toBe('Beginn, Nicht gesetzt');
+
+      fixture.componentInstance.empty.set(false);
+      fixture.detectChanges();
+      await settle();
+
+      expect(nameOf('fake-datetime-button', '#date-button')).toBe('Beginn, 28. Dez. 2026');
     });
 
     it('follows the app language', () => {

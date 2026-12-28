@@ -46,7 +46,7 @@ import java.util.UUID
  * and made again there (which Nextcloud reports as deleted), a sync token the server rejects; what
  * apps change on the device in spite of the read-only marks; an address book renamed, switched off
  * and on and removed on the server, two with the same name, and a Sanctum account that is gone. The
- * calendars stay as they are.
+ * calendars and the other contacts on the device stay as they are.
  */
 @RunWith(AndroidJUnit4::class)
 class ContactsSyncTest {
@@ -75,8 +75,12 @@ class ContactsSyncTest {
     private val otherUrl = "${server.addressBookHome}sanctum-ci-other-$run/"
     private val calendarUrl = "${server.calendarHome}sanctum-ci-contacts-$run/"
 
+    /** A contact of the device itself, in no account. */
+    private var deviceContact = 0L
+
     @Before
     fun setUp() {
+        deviceContact = insertDeviceContact()
         accounts.ensure(account)
         credentials.put(accountId, server.password)
     }
@@ -84,6 +88,7 @@ class ContactsSyncTest {
     @After
     fun tearDown() {
         LocalAddressBooks.remove(context, accountId)
+        resolver.delete(ContentUris.withAppendedId(RawContacts.CONTENT_URI, deviceContact), null, null)
         accounts.remove(accountId)
         credentials.remove(accountId)
         store.forget(accountId)
@@ -96,6 +101,7 @@ class ContactsSyncTest {
     fun followsTheServer(): Unit = runBlocking {
         server.makeCalendar(calendarUrl, "Sanctum CI contacts", "VEVENT")
         server.putEvent(calendarUrl + "event.ics", EVENT)
+        val others = otherContacts()
         // What Nextcloud puts into a new account first, so the counts below are this test's contacts only
         syncOk()
         val calendars = calendarEvents()
@@ -160,13 +166,17 @@ class ContactsSyncTest {
         assertSync(changes = 0)
         assertNull("address book still on the device", accountOf(bookUrl))
         assertEquals(0, rowCount("Sanctum CI ($owner)"))
+
+        // Everything else is as it was
         assertEquals(calendars, calendarEvents())
+        assertEquals(others, otherContacts())
+        assertEquals("the device's own contact cannot be changed", 1, changeNumber(deviceContact))
     }
 
     @Test
     fun undoesWhatAppsChange(): Unit = runBlocking {
         server.makeAddressBook(bookUrl, "Sanctum CI")
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt", "NOTE:From the server", "CATEGORIES:Friends"))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt", "TEL:+49 30 1111", "NOTE:From the server", "CATEGORIES:Friends"))
         server.putContact(bookUrl + "ben.vcf", card("ben", "Ben Becker", "CATEGORIES:Friends"))
         syncOk()
         val contacts = contacts(bookUrl)
@@ -178,8 +188,9 @@ class ContactsSyncTest {
             .single { it.accountType == AddressBookAccounts.ACCOUNT_TYPE && it.authority == ContactsContract.AUTHORITY }
         assertFalse("the sync adapter offers uploads", adapter.supportsUploading())
 
-        // An app adds a note, deletes a contact, and renames the group, not as the sync adapter
+        // The provider lets apps change nothing in a contact, but add to it, and delete contacts and groups
         val anna = rowIds(bookUrl).getValue("anna.vcf")
+        assertEquals("an app changed a phone number", 0, changeNumber(anna))
         resolver.insert(
             Data.CONTENT_URI,
             contentValuesOf(
@@ -237,6 +248,7 @@ class ContactsSyncTest {
         assertEquals(2, contacts.size)
 
         // Another name on the server: the contacts move, nothing is downloaded again
+        val others = otherContacts()
         server.rename(bookUrl, "Sanctum CI renamed")
         assertSync(changes = 0)
         assertEquals("Sanctum CI renamed ($owner)", accountOf(bookUrl)?.name)
@@ -270,6 +282,7 @@ class ContactsSyncTest {
         assertSync(changes = 2)
         assertEquals(contacts, contacts(bookUrl))
         assertEquals(groups, groups(bookUrl))
+        assertEquals(others, otherContacts())
     }
 
     @Test
@@ -408,6 +421,47 @@ class ContactsSyncTest {
             arrayOf(account.name, account.type),
         )
         assertEquals(listOf(listOf<String?>("1")), settings)
+    }
+
+    private fun insertDeviceContact(): Long {
+        val noAccount = contentValuesOf(RawContacts.ACCOUNT_NAME to null, RawContacts.ACCOUNT_TYPE to null)
+        val id = ContentUris.parseId(checkNotNull(resolver.insert(RawContacts.CONTENT_URI, noAccount)))
+        resolver.insert(
+            Data.CONTENT_URI,
+            contentValuesOf(
+                Data.RAW_CONTACT_ID to id,
+                Data.MIMETYPE to Phone.CONTENT_ITEM_TYPE,
+                Phone.NUMBER to "+49 30 2222",
+            ),
+        )
+        return id
+    }
+
+    /** As an app does it that edits a contact; returns how many numbers the provider let it change. */
+    private fun changeNumber(rawContactId: Long): Int = resolver.update(
+        Data.CONTENT_URI,
+        contentValuesOf(Phone.NUMBER to "+49 30 3333"),
+        "${Data.RAW_CONTACT_ID}=? AND ${Data.MIMETYPE}=?",
+        arrayOf(rawContactId.toString(), Phone.CONTENT_ITEM_TYPE),
+    )
+
+    /** Contacts outside Sanctum's address books with their data; the versions count every change. */
+    private fun otherContacts(): List<List<String?>> {
+        val others = query(
+            RawContacts.CONTENT_URI,
+            arrayOf(RawContacts._ID, RawContacts.VERSION, RawContacts.DIRTY, RawContacts.DELETED),
+            "${RawContacts.ACCOUNT_TYPE} IS NULL OR ${RawContacts.ACCOUNT_TYPE}!=?",
+            arrayOf(AddressBookAccounts.ACCOUNT_TYPE),
+        )
+        assertTrue("no contact of the device", others.any { it[0] == "$deviceContact" })
+        return others + others.flatMap { contact ->
+            query(
+                Data.CONTENT_URI,
+                arrayOf(Data._ID, Data.DATA_VERSION, Data.DATA1),
+                "${Data.RAW_CONTACT_ID}=?",
+                arrayOf(contact[0]!!),
+            )
+        }
     }
 
     /** The events of all calendars of the account, as file name and row. */

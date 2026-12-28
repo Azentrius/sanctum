@@ -406,7 +406,8 @@ How 3e-1 is built:
   with a photo and a group, a repeated sync without duplicates, a contact changed, deleted, and made
   again on the server, a sync token the server rejects, changes made on the phone against the
   read-only marks, an address book renamed, switched off and on and removed on the server, a Sanctum
-  account removed with its address books, and that the calendars stay as they are.
+  account removed with its address books, and that the calendars and the other contacts on the device
+  stay as they are.
 
 ## Living with DAVx5 during the switch
 

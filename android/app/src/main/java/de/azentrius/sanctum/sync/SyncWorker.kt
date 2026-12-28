@@ -17,11 +17,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.failure()
         val manual = inputData.getBoolean(KEY_MANUAL, false)
+        val upload = inputData.getBoolean(KEY_UPLOAD, false)
         val outcome = withContext(Dispatchers.IO) {
-            if (inputData.getBoolean(KEY_UPLOAD, false) && !AccountSync.hasLocalChanges(applicationContext, accountId)) {
+            if (upload && !AccountSync.hasLocalChanges(applicationContext, accountId)) {
                 null
             } else {
-                AccountSync.runIfEnabled(applicationContext, accountId, manual)
+                AccountSync.runIfEnabled(applicationContext, accountId, manual, onlyUpload = upload)
             }
         } ?: return Result.success()
         return if (outcome.code.retry && runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()

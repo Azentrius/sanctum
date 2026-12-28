@@ -3,6 +3,8 @@ package de.azentrius.sanctum.sync
 
 import android.Manifest
 import android.provider.CalendarContract
+import android.provider.ContactsContract.RawContacts
+import androidx.core.content.contentValuesOf
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -204,7 +206,18 @@ class WaitingCallsTest {
 
         assertEquals("INVALID_ARGUMENT", call("SanctumSync", "setAddressBookSync", JSObject()).onlyAnswer().code)
         assertEquals("NOT_FOUND", switchAddressBook("$url-", enabled = false).onlyAnswer().code)
-        assertNull(switchAddressBook(url, enabled = false).onlyAnswer().error)
+        // A contact an app added is nowhere else: it does not go without a word
+        context.contentResolver.insert(
+            RawContacts.CONTENT_URI,
+            contentValuesOf(
+                RawContacts.ACCOUNT_NAME to accountNames().single(),
+                RawContacts.ACCOUNT_TYPE to AddressBookAccounts.ACCOUNT_TYPE,
+            ),
+        )
+        assertEquals("PENDING_CHANGES", switchAddressBook(url, enabled = false).onlyAnswer().code)
+        assertTrue("switched off", addressBooks.list(accountId).single().enabled)
+        assertEquals(1, accountNames().size)
+        assertNull(switchAddressBook(url, enabled = false, discardChanges = true).onlyAnswer().error)
         assertEquals(emptyList<String>(), accountNames())
         assertFalse("still switched on", addressBooks.list(accountId).single().enabled)
         assertNull(switchAddressBook(url, enabled = true).onlyAnswer().error)
@@ -215,10 +228,10 @@ class WaitingCallsTest {
         assertEquals(emptyList<AddressBook>(), addressBooks.list(accountId))
     }
 
-    private fun switchAddressBook(url: String, enabled: Boolean): RecordedCall = call(
+    private fun switchAddressBook(url: String, enabled: Boolean, discardChanges: Boolean = false): RecordedCall = call(
         "SanctumSync",
         "setAddressBookSync",
-        JSObject().put("accountId", accountId).put("url", url).put("enabled", enabled),
+        JSObject().put("accountId", accountId).put("url", url).put("enabled", enabled).put("discardChanges", discardChanges),
     )
 
     /** Runs a sync the way the sync adapter does; the scheduled job is not involved. */

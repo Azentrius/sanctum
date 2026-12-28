@@ -8,7 +8,8 @@
   - Your own and shared address books sync, with photos and with the categories as groups, and each can
     be left out. "Accounts" and "Recently contacted", which Nextcloud makes by itself, are listed but
     off.
-  - For now contacts only come from the server. Other apps can read them, but not change them.
+  - For now contacts only come from the server. What another app changes or deletes there is undone by the
+    next sync. Favourites and ringtones are only on the phone and stay.
   - A photo that a contact only links to is not loaded, because the link may come from someone else.
   - In the Android settings, each address book shows as an account of its own next to the one of Sanctum.
   - If DAVx5 already syncs these address books, switch them off there, or every contact shows twice.

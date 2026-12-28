@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import at.bitfire.dav4jvm.ktor.exception.DavException
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.dav4jvm.ktor.exception.UnauthorizedException
+import at.bitfire.synctools.storage.LocalStorageClient
 import de.azentrius.sanctum.CertPinStore
 import de.azentrius.sanctum.LocalNetwork
 import io.ktor.client.HttpClient
@@ -37,6 +38,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * One sync of one Sanctum account: its calendars from the server, then for every calendar that
  * syncs the changes made on the device up and the changes on the server down; after that its
  * address books, from the server only. Each half needs its own permission and runs without the other.
+ * A run that only uploads leaves the address books out: nothing of them goes to the server yet.
  * Returns how it ended instead of throwing; the caller stores the outcome.
  */
 internal class AccountSync(
@@ -47,7 +49,7 @@ internal class AccountSync(
 
     private val logger = Logger.getLogger(javaClass.name)
 
-    suspend fun run(accountId: String): SyncOutcome {
+    suspend fun run(accountId: String, onlyUpload: Boolean = false): SyncOutcome {
         val accounts = SyncAccounts(context)
         val androidAccount = accounts.find(accountId)
         if (androidAccount == null) {
@@ -60,7 +62,7 @@ internal class AccountSync(
             ?: return outcome(SyncOutcome.Code.CREDENTIALS)
 
         val calendars = hasCalendarPermission(context)
-        val contacts = ContactsAccess.isGranted(context)
+        val contacts = !onlyUpload && ContactsAccess.isGranted(context)
         if (!calendars && !contacts) return outcome(SyncOutcome.Code.PERMISSION)
 
         val version = appVersion()
@@ -141,12 +143,16 @@ internal class AccountSync(
             val remote = AddressBookDiscovery(http).discover(account)
             val books = AddressBook.merge(store.list(account.accountId), remote)
             store.set(account.accountId, books)
+            val storage = LocalStorageClient(client)
+            ContactMarks.keep(storage)
             val local = LocalAddressBooks(context, account.accountId, client).update(books, androidAccount.name)
             var changes = Changes()
             for (found in remote) {
                 val book = local[found.url] ?: continue
                 changes += Changes(ContactDownload(http, book, Url(found.url), found.vCard4).run())
             }
+            // A new contact may belong to a person who has a favourite in another account
+            if (changes.items > 0) ContactMarks.keep(storage)
             changes
         }
 
@@ -218,7 +224,12 @@ internal class AccountSync(
          * outcome); trying on every run would only feed the server's brute-force protection, so
          * only a sync the user asked for tries again.
          */
-        suspend fun runIfEnabled(context: Context, accountId: String, manual: Boolean): SyncOutcome? {
+        suspend fun runIfEnabled(
+            context: Context,
+            accountId: String,
+            manual: Boolean,
+            onlyUpload: Boolean = false,
+        ): SyncOutcome? {
             val settings = SyncSettings.forContext(context)
             if (!settings.isEnabled(accountId)) return null
             if (!manual && settings.lastOutcome(accountId)?.code == SyncOutcome.Code.AUTH) return null
@@ -226,7 +237,7 @@ internal class AccountSync(
                 stoppable(accountId) {
                     if (settings.isEnabled(accountId)) {
                         SyncAccounts(context).find(accountId)?.let { SyncFramework.enableUploads(it) }
-                        AccountSync(context).run(accountId).also { settings.setLastOutcome(accountId, it) }
+                        AccountSync(context).run(accountId, onlyUpload).also { settings.setLastOutcome(accountId, it) }
                     } else {
                         // Switched off while waiting for the lock
                         null

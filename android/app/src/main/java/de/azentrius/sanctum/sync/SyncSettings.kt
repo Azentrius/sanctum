@@ -35,6 +35,11 @@ class SyncSettings(private val store: KeyValueStore) {
 
     fun clearLastOutcome(accountId: String) = store.remove(KEY_OUTCOME + accountId)
 
+    /** Whether the app has had access to the contacts when it last looked, to notice when the user gives it. */
+    var contactsAccess: Boolean
+        get() = store.get(KEY_CONTACTS) == "1"
+        set(value) = if (value) store.put(KEY_CONTACTS, "1") else store.remove(KEY_CONTACTS)
+
     /** Forgets an account that was removed. */
     fun forget(accountId: String) {
         store.remove(KEY_ENABLED + accountId)
@@ -51,6 +56,7 @@ class SyncSettings(private val store: KeyValueStore) {
         private const val KEY_ENABLED = "enabled:"
         private const val KEY_INTERVAL = "interval_minutes"
         private const val KEY_OUTCOME = "outcome:"
+        private const val KEY_CONTACTS = "contacts_access"
 
         fun forContext(context: Context): SyncSettings = SyncSettings(
             SharedPreferencesStore(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)),

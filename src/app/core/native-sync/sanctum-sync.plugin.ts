@@ -150,7 +150,8 @@ export type DeviceEventScope = 'single' | 'all';
  * `discardChanges` is set.
  *
  * Contacts stay off until `requestContactsAccess` got access to them; then the address books sync
- * from the server to the device. Switching one off removes its contacts from the device.
+ * from the server to the device. Switching one off removes its contacts from the device. When an app
+ * added contacts there, which are nowhere else, it fails with `PENDING_CHANGES` like a calendar.
  *
  * `setCalendarSync` and `setAddressBookSync` wait for a running sync of the account, `removeAccount`
  * stops it. Meanwhile other calls go on; these three and `registerAccount` take effect in the order
@@ -176,12 +177,18 @@ export interface SanctumSyncPlugin {
     enabled: boolean;
     discardChanges?: boolean;
   }): Promise<void>;
-  /** Granted just now, or before: every account syncs. */
+  /** Granted just now: every account syncs. */
   requestContactsAccess(): Promise<{ granted: boolean }>;
-  setAddressBookSync(options: { accountId: string; url: string; enabled: boolean }): Promise<void>;
+  setAddressBookSync(options: {
+    accountId: string;
+    url: string;
+    enabled: boolean;
+    discardChanges?: boolean;
+  }): Promise<void>;
   setSyncInterval(options: { minutes: number }): Promise<void>;
   syncNow(options: { accountId: string }): Promise<void>;
-  syncAll(): Promise<void>;
+  /** `allowed` right after the user gave access: then a sync follows even when one is running. */
+  syncAll(options?: { allowed?: boolean }): Promise<void>;
 
   listCalendars(): Promise<{ calendars: DeviceCalendar[] }>;
   listEvents(options: { from: number; to: number }): Promise<{ events: DeviceEvent[] }>;

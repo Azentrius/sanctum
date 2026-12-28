@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.azentrius.sanctum.sync
 
+import android.accounts.Account
+import android.content.ContentUris
 import android.database.Cursor
 import android.net.Uri
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.RawContacts
 import androidx.core.content.contentValuesOf
-import at.bitfire.synctools.storage.contacts.AndroidAddressBook
+import at.bitfire.synctools.storage.LocalStorageClient
+import at.bitfire.synctools.storage.LocalStorageException
+import at.bitfire.synctools.storage.contacts.AddressContract.asSyncAdapter
 
 /**
  * What the user sets for a contact on the device only: favourite, place among the favourites,
- * ringtone, and calls straight to voicemail.
+ * calls straight to voicemail, and the ringtone.
  *
  * Apps set these for the contact a person sees, which the provider merges from the raw contacts of
  * all accounts. It copies them to the raw contacts, but not to read-only ones, and after a change it
@@ -26,32 +30,47 @@ internal data class ContactMarks(
         /** The columns have the same names for contacts and raw contacts. */
         private val COLUMNS = arrayOf(Contacts.STARRED, Contacts.PINNED, Contacts.SEND_TO_VOICEMAIL, Contacts.CUSTOM_RINGTONE)
 
-        private const val MARKED = "${Contacts.STARRED}!=0 OR ${Contacts.PINNED}!=0 OR " +
-            "${Contacts.SEND_TO_VOICEMAIL}!=0 OR ${Contacts.CUSTOM_RINGTONE} IS NOT NULL"
+        private const val MARKED = "(${Contacts.STARRED}!=0 OR ${Contacts.PINNED}!=0 OR " +
+            "${Contacts.SEND_TO_VOICEMAIL}!=0 OR ${Contacts.CUSTOM_RINGTONE} IS NOT NULL)"
 
-        /** Copies the marks of the merged contacts to the raw contacts of a read-only address book. */
-        fun keep(book: AndroidAddressBook) {
-            val marked = book.rows(Contacts.CONTENT_URI, arrayOf(Contacts._ID, *COLUMNS), MARKED) { it.getLong(0) to marks(it, 1) }.toMap()
-            val writable = if (marked.isEmpty()) {
-                emptySet()
-            } else {
-                book.rows(
-                    RawContacts.CONTENT_URI,
-                    arrayOf(RawContacts.CONTACT_ID),
-                    "${RawContacts.CONTACT_ID} IN (${marked.keys.joinToString()}) AND ${RawContacts.DELETED}=0 AND " +
-                        "${RawContacts.RAW_CONTACT_IS_READ_ONLY}=0",
-                ) { it.getLong(0) }.toSet()
-            }
-            val own = book.rows(
-                book.rawContactsSyncUri(),
-                arrayOf(RawContacts._ID, RawContacts.CONTACT_ID, *COLUMNS),
-                "${RawContacts.DELETED}=0 AND ${RawContacts.RAW_CONTACT_IS_READ_ONLY}!=0",
-            ) { Triple(it.getLong(0), it.getLong(1), marks(it, 2)) }
-            for ((id, contactId, current) in own) {
-                val wanted = wanted(marked[contactId], contactId in writable)
-                if (wanted == current) continue
-                book.client.update(
-                    book.rawContactSyncUri(id),
+        /**
+         * The address books of DAVx5. Whoever moves from DAVx5 to Sanctum has every contact twice for a
+         * while; the marks have to be in Sanctum's as well before DAVx5's go.
+         */
+        private const val DAVX5 = "at.bitfire.davdroid.address_book"
+
+        /**
+         * Copies the marks to the read-only contacts of all address books, also those of other
+         * Sanctum accounts: a person may be in several, and one that is left out would bring back a
+         * favourite the user has taken away. One run at a time, for the same reason. Before a sync
+         * changes any contact.
+         */
+        @Synchronized
+        fun keep(client: LocalStorageClient) {
+            val own = client.rows(
+                RawContacts.CONTENT_URI,
+                arrayOf(RawContacts._ID, RawContacts.CONTACT_ID, RawContacts.ACCOUNT_NAME, *COLUMNS),
+                "${RawContacts.ACCOUNT_TYPE}=? AND ${RawContacts.DELETED}=0 AND ${RawContacts.RAW_CONTACT_IS_READ_ONLY}!=0",
+                arrayOf(AddressBookAccounts.ACCOUNT_TYPE),
+            ) { Own(it.getLong(0), it.getLong(1), it.getString(2), marks(it, 3)) }
+            if (own.isEmpty()) return
+            val merged = client.rows(Contacts.CONTENT_URI, arrayOf(Contacts._ID, *COLUMNS), MARKED) {
+                it.getLong(0) to marks(it, 1)
+            }.toMap()
+            val others = client.rows(
+                RawContacts.CONTENT_URI,
+                arrayOf(RawContacts.CONTACT_ID, *COLUMNS),
+                "$MARKED AND ${RawContacts.DELETED}=0 AND " +
+                    "(${RawContacts.ACCOUNT_TYPE} IS NULL OR ${RawContacts.ACCOUNT_TYPE} NOT IN (?, ?))",
+                arrayOf(AddressBookAccounts.ACCOUNT_TYPE, DAVX5),
+            ) { it.getLong(0) to marks(it, 1) }.groupBy({ it.first }, { it.second })
+
+            for (contact in own) {
+                val wanted = wanted(merged[contact.contactId], others[contact.contactId].orEmpty())
+                if (wanted == contact.marks) continue
+                client.update(
+                    ContentUris.withAppendedId(RawContacts.CONTENT_URI, contact.id)
+                        .asSyncAdapter(Account(contact.accountName, AddressBookAccounts.ACCOUNT_TYPE)),
                     contentValuesOf(
                         RawContacts.STARRED to wanted.starred,
                         RawContacts.PINNED to wanted.pinned,
@@ -65,22 +84,34 @@ internal data class ContactMarks(
         }
 
         /**
-         * What the raw contact should have when its contact has [contact]. When the contact also has a
-         * [writable] raw contact, that one keeps them: a second copy would bring back a favourite that
-         * the user has just taken away. Only voicemail takes every raw contact to agree.
+         * What a raw contact of Sanctum should have when its [merged] contact has these marks. A mark
+         * that a raw contact of [others] has stays with that one: a second copy would bring it back
+         * after the user has taken it away. Only voicemail takes every raw contact to agree.
          */
-        fun wanted(contact: ContactMarks?, writable: Boolean): ContactMarks = when {
-            contact == null -> ContactMarks()
-            writable -> ContactMarks(voicemail = contact.voicemail)
-            else -> contact
+        fun wanted(merged: ContactMarks?, others: List<ContactMarks>): ContactMarks {
+            if (merged == null) return ContactMarks()
+            return ContactMarks(
+                starred = if (others.any { it.starred != 0 }) 0 else merged.starred,
+                pinned = if (others.any { it.pinned != 0 }) 0 else merged.pinned,
+                voicemail = merged.voicemail,
+                ringtone = merged.ringtone.takeIf { others.none { it.ringtone != null } },
+            )
         }
+
+        private class Own(val id: Long, val contactId: Long, val accountName: String, val marks: ContactMarks)
 
         private fun marks(row: Cursor, first: Int) =
             ContactMarks(row.getInt(first), row.getInt(first + 1), row.getInt(first + 2), row.getString(first + 3))
 
-        private fun <T> AndroidAddressBook.rows(uri: Uri, columns: Array<String>, where: String, read: (Cursor) -> T): List<T> =
-            client.query(uri, columns, where)?.use { cursor ->
-                buildList { while (cursor.moveToNext()) add(read(cursor)) }
-            }.orEmpty()
+        private fun <T> LocalStorageClient.rows(
+            uri: Uri,
+            columns: Array<String>,
+            where: String,
+            arguments: Array<String>? = null,
+            read: (Cursor) -> T,
+        ): List<T> {
+            val cursor = query(uri, columns, where, arguments) ?: throw LocalStorageException("No answer about contacts")
+            return cursor.use { buildList { while (it.moveToNext()) add(read(it)) } }
+        }
     }
 }

@@ -78,7 +78,14 @@ class SanctumSyncPlugin : Plugin() {
         for ((account, accountId) in accounts.list()) {
             if (accountId != null) startSync(account, accountId, syncNow = false)
         }
+        noticeContactsAccess()
         PluginWork.start { LocalAddressBooks.removeOrphans(context) }
+    }
+
+    /** The user may come back from the Android settings, where they gave access to the contacts. */
+    override fun handleOnResume() {
+        super.handleOnResume()
+        noticeContactsAccess()
     }
 
     override fun handleOnDestroy() {
@@ -283,7 +290,7 @@ class SanctumSyncPlugin : Plugin() {
 
     /**
      * Asks for access to the contacts: a dialog, or since Android 17 QPR2 a page of the Android
-     * settings, from which the call returns with the user. Granted, every account syncs right away.
+     * settings, from which the call returns with the user. Once granted, every account syncs right away.
      */
     @PluginMethod
     fun requestContactsAccess(call: PluginCall) {
@@ -319,9 +326,21 @@ class SanctumSyncPlugin : Plugin() {
     }
 
     private fun answerContactsAccess(call: PluginCall) {
+        call.resolve(JSObject().put("granted", noticeContactsAccess()))
+    }
+
+    /**
+     * Whether there is access to the contacts. When it is new, every account syncs, wherever the user
+     * gave it: the app may have been closed meanwhile, or its activity made anew.
+     */
+    @Synchronized
+    private fun noticeContactsAccess(): Boolean {
         val granted = ContactsAccess.isGranted(context)
-        if (granted) syncEveryAccount()
-        call.resolve(JSObject().put("granted", granted))
+        if (granted != settings.contactsAccess) {
+            settings.contactsAccess = granted
+            if (granted) syncEveryAccount(allowed = true)
+        }
+        return granted
     }
 
     /** "granted", or how the user can grant it: "ask" for a dialog, "settings" in the Android settings. */
@@ -332,8 +351,9 @@ class SanctumSyncPlugin : Plugin() {
     }
 
     /**
-     * Switches one address book; switching it off removes its contacts from the device. Waits for a
-     * running sync of the account.
+     * Switches one address book; switching it off removes its contacts from the device, also those an
+     * app added there, which are nowhere else: that takes `discardChanges`. Waits for a running sync of
+     * the account.
      */
     @PluginMethod
     fun setAddressBookSync(call: PluginCall) {
@@ -344,15 +364,19 @@ class SanctumSyncPlugin : Plugin() {
             call.reject("Missing accountId, url or enabled", "INVALID_ARGUMENT")
             return
         }
+        val discard = call.getBoolean("discardChanges") ?: false
         PluginWork.answer(call, "The address book could not be switched", "SWITCH_FAILED", inOrder) {
             AccountSync.withAccountLock(accountId) {
+                if (!enabled && !discard && LocalAddressBooks.countOnlyHere(context, accountId, url) > 0) {
+                    throw PluginRejection("Some contacts are only on the device", "PENDING_CHANGES")
+                }
                 if (accounts.find(accountId) == null || !addressBooks.setEnabled(accountId, url, enabled)) {
                     throw PluginRejection("Unknown address book", "NOT_FOUND")
                 }
                 if (!enabled) {
                     LocalAddressBooks.remove(context, accountId, url)
                 } else if (settings.isEnabled(accountId)) {
-                    scheduler.syncNow(accountId)
+                    scheduler.syncNow(accountId, allowed = true)
                 }
             }
             null
@@ -386,16 +410,18 @@ class SanctumSyncPlugin : Plugin() {
         call.resolve()
     }
 
-    /** Syncs every account now, for example right after calendar access was granted. */
+    /** Syncs every account now; `allowed` when the user has just given access to something. */
     @PluginMethod
     fun syncAll(call: PluginCall) {
-        syncEveryAccount()
+        syncEveryAccount(call.getBoolean("allowed") ?: false)
         call.resolve()
     }
 
-    private fun syncEveryAccount() {
+    private fun syncEveryAccount(allowed: Boolean) {
         for ((account, accountId) in accounts.list()) {
-            if (accountId != null) startSync(account, accountId, syncNow = true)
+            if (accountId == null) continue
+            startSync(account, accountId, syncNow = false)
+            scheduler.syncNow(accountId, allowed)
         }
     }
 

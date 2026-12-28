@@ -90,7 +90,7 @@ describe('NativeCalendarSyncService', () => {
     plugin.requestPermissions.mockResolvedValue({ calendar: 'granted' });
 
     await expect(service.ensurePermission()).resolves.toBe(true);
-    expect(plugin.syncAll).toHaveBeenCalledTimes(1);
+    expect(plugin.syncAll).toHaveBeenCalledExactlyOnceWith({ allowed: true });
   });
 
   it('passes calendar switches, the interval and sync requests on', async () => {
@@ -132,6 +132,14 @@ describe('NativeCalendarSyncService', () => {
     await service.setAddressBookSync('a', url, false);
 
     expect(plugin.setAddressBookSync).toHaveBeenCalledWith({ accountId: 'a', url, enabled: false });
+
+    await service.setAddressBookSync('a', url, false, true);
+    expect(plugin.setAddressBookSync).toHaveBeenLastCalledWith({
+      accountId: 'a',
+      url,
+      enabled: false,
+      discardChanges: true,
+    });
   });
 
   it('drops changes not uploaded yet only when told to', async () => {

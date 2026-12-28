@@ -532,9 +532,12 @@
       "GRANT": "Kontakte erlauben",
       "DENIED": "Kein Zugriff auf die Kontakte. Du kannst ihn in den Android-Einstellungen für Sanctum erlauben.",
       "PRIVACY": "Jede App mit Zugriff auf die Kontakte kann sie lesen, wie bei DAVx5, und manche Apps schicken sie an eigene Server.",
-      "EDITING": "Kontakte kommen vorerst nur vom Server: Andere Apps können sie lesen, aber nicht ändern.",
+      "LOST": "Sanctum hat keinen Zugriff mehr auf die Kontakte. Was es dort abgelegt hat, bleibt unverändert, bis du den Zugriff wieder erlaubst oder das Adressbuch ausschaltest.",
+      "EDITING": "Kontakte kommen vorerst nur vom Server. Was eine andere App hier ändert oder löscht, macht der nächste Sync rückgängig.",
       "DAVX5": "Synchronisiert DAVx5 diese Adressbücher schon, schalte sie dort ab. Sonst siehst du jeden Kontakt doppelt.",
-      "ADDRESS_BOOK": "Adressbuch {{name}}"
+      "ADDRESS_BOOK": "Adressbuch {{name}}",
+      "ONLY_HERE_TITLE": "Kontakte nur auf diesem Handy",
+      "ONLY_HERE_BODY": "Eine andere App hat Kontakte in diesem Adressbuch gespeichert. Sie sind nur auf diesem Handy, und beim Ausschalten werden sie gelöscht."
     },
     "STATUS": {
       "RUNNING": "Wird synchronisiert…",

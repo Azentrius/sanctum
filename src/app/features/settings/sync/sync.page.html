@@ -46,7 +46,7 @@
     @if (state.contactsAccess !== 'granted') {
     <ion-item lines="none">
       <ion-label class="ion-text-wrap">
-        {{ 'NATIVE_SYNC.CONTACTS.HINT' | translate }}
+        {{ (hasAddressBooks(state) ? 'NATIVE_SYNC.CONTACTS.LOST' : 'NATIVE_SYNC.CONTACTS.HINT') | translate }}
         @if (state.contactsAccess === 'settings') {
         <p>{{ 'NATIVE_SYNC.CONTACTS.IN_SETTINGS' | translate }}</p>
         }
@@ -144,7 +144,6 @@
       ></ion-toggle>
     </ion-item>
     }
-    @if (state.contactsAccess === 'granted') {
     @for (book of account.addressBooks; track book.url) {
     <ion-item>
       <ion-icon slot="start" name="people-outline" class="book-icon" aria-hidden="true"></ion-icon>
@@ -158,7 +157,6 @@
         appAiHint="Sync settings: sync this address book or remove its contacts from the device"
       ></ion-toggle>
     </ion-item>
-    }
     }
     <ion-item lines="none">
       <ion-button

@@ -10,17 +10,22 @@ class ContactMarksTest {
 
     @Test
     fun `takes over what the user set for the contact`() {
-        assertEquals(marks, ContactMarks.wanted(marks, writable = false))
+        assertEquals(marks, ContactMarks.wanted(marks, others = emptyList()))
     }
 
     @Test
     fun `takes them away again`() {
-        assertEquals(ContactMarks(), ContactMarks.wanted(null, writable = false))
-        assertEquals(ContactMarks(), ContactMarks.wanted(null, writable = true))
+        assertEquals(ContactMarks(), ContactMarks.wanted(null, others = emptyList()))
     }
 
     @Test
-    fun `leaves them to a raw contact of another account that can be changed`() {
-        assertEquals(ContactMarks(voicemail = 1), ContactMarks.wanted(marks, writable = true))
+    fun `leaves a mark to a raw contact of another account that has it`() {
+        assertEquals(ContactMarks(voicemail = 1), ContactMarks.wanted(marks, others = listOf(marks)))
+        assertEquals(marks.copy(starred = 0), ContactMarks.wanted(marks, others = listOf(ContactMarks(starred = 1))))
+    }
+
+    @Test
+    fun `keeps a mark that no other raw contact has`() {
+        assertEquals(marks, ContactMarks.wanted(marks, others = listOf(ContactMarks(voicemail = 1))))
     }
 }

@@ -46,7 +46,7 @@ export class NativeCalendarSyncService {
     if (requested.calendar !== 'granted') {
       return false;
     }
-    await SanctumSync.syncAll();
+    await SanctumSync.syncAll({ allowed: true });
     return true;
   }
 
@@ -77,9 +77,23 @@ export class NativeCalendarSyncService {
     return granted;
   }
 
-  /** Switches one address book; switching off removes its contacts from the device. */
-  setAddressBookSync(accountId: string, url: string, enabled: boolean): Promise<void> {
-    return SanctumSync.setAddressBookSync({ accountId, url, enabled });
+  /**
+   * Switches one address book; switching off removes its contacts from the device. That fails while
+   * contacts of another app are only there (see {@link isPendingChangesError}), unless
+   * `discardChanges` is true.
+   */
+  setAddressBookSync(
+    accountId: string,
+    url: string,
+    enabled: boolean,
+    discardChanges = false,
+  ): Promise<void> {
+    return SanctumSync.setAddressBookSync({
+      accountId,
+      url,
+      enabled,
+      ...(discardChanges ? { discardChanges } : {}),
+    });
   }
 
   setInterval(minutes: number): Promise<void> {

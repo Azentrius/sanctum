@@ -9,6 +9,7 @@ import at.bitfire.dav4jvm.ktor.MultiStatusItem
 import at.bitfire.dav4jvm.property.carddav.AddressData
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.ContactReader
+import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.storage.contacts.AddressContract.GroupColumns
 import at.bitfire.synctools.storage.contacts.AddressContract.RawContactColumns
 import at.bitfire.synctools.storage.contacts.AndroidAddressBook
@@ -56,10 +57,9 @@ internal class ContactDownload(
     /**
      * Undoes what apps did to downloaded contacts and groups. A changed or deleted contact loses its
      * ETag or its row, and a listing of the whole address book then fetches it again. Contacts and
-     * groups an app added are left alone; they have no source id, and so are favourites ([ContactMarks]).
+     * groups an app added are left alone; they have no source id.
      */
     override suspend fun prepare() {
-        ContactMarks.keep(book)
         val changedGroups = book.countGroups(CHANGED_GROUP, null) > 0
         val deletedGroups = book.countGroups(DELETED, null) > 0
         val changedContacts = book.countRawContacts("$CHANGED AND $DOWNLOADED", null) > 0
@@ -88,12 +88,14 @@ internal class ContactDownload(
     }
 
     override fun localItems(): Map<String, LocalItem> {
-        val result = mutableMapOf<String, LocalItem>()
-        book.client.query(
+        // No answer is not an empty address book, or every contact would be added a second time
+        val rows = book.client.query(
             book.rawContactsSyncUri(),
             arrayOf(RawContacts._ID, RawContactColumns.FILENAME, RawContactColumns.ETAG),
             "$DOWNLOADED AND ${RawContacts.DELETED}=0",
-        )?.use { cursor ->
+        ) ?: throw LocalStorageException("No answer about contacts")
+        val result = mutableMapOf<String, LocalItem>()
+        rows.use { cursor ->
             while (cursor.moveToNext()) {
                 result[cursor.getString(1)] = LocalItem(cursor.getLong(0), cursor.getString(2), pending = false)
             }

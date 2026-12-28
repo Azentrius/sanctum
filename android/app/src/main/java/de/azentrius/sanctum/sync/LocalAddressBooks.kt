@@ -9,9 +9,12 @@ import android.provider.ContactsContract.Groups
 import android.provider.ContactsContract.RawContacts
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.LocalStorageClient
+import at.bitfire.synctools.storage.contacts.AddressContract.RawContactColumns
 import at.bitfire.synctools.storage.contacts.AndroidAddressBook
 import at.bitfire.synctools.storage.contacts.ContactsBatchOperation
 import at.bitfire.synctools.vcard.GroupMethod
+import java.util.logging.Level
+import java.util.logging.Logger
 
 /**
  * The address books of one Sanctum account in the Android contacts. Each one that is switched on has
@@ -30,6 +33,8 @@ internal class LocalAddressBooks(
     private val storage = LocalStorageClient(client)
 
     private val accounts = AddressBookAccounts(context)
+
+    private val logger = Logger.getLogger(javaClass.name)
 
     /**
      * Brings the Android accounts in line with [books]: removes those that are gone or switched off,
@@ -77,7 +82,6 @@ internal class LocalAddressBooks(
      */
     private fun move(from: Account, name: String, url: String) {
         val old = open(from)
-        ContactMarks.keep(old)
         val target = create(name, url).addressBookAccount
         val batch = ContactsBatchOperation(storage)
         old.updateGroups(
@@ -92,9 +96,21 @@ internal class LocalAddressBooks(
         remove(from)
     }
 
+    /** Removes the contacts at once, not only when the provider tidies up after the removed account. */
     fun remove(account: Account) {
-        wipe(open(account))
+        try {
+            wipe(open(account))
+        } catch (e: Exception) {
+            // The account goes all the same, and then the provider removes them: signing out must not
+            // fail here and leave the calendars and the app password behind
+            logger.log(Level.WARNING, "Contacts are left to the provider (${e.javaClass.simpleName})")
+        }
         accounts.remove(account)
+    }
+
+    /** How many contacts in the address book at [url] are only on the phone, because an app put them there. */
+    fun countOnlyHere(url: String): Int = accounts.listFor(accountId).filter { it.url == url }.sumOf {
+        open(it.account).countRawContacts("${RawContactColumns.FILENAME} IS NULL AND ${RawContacts.DELETED}=0", null)
     }
 
     private fun wipe(book: AndroidAddressBook) {
@@ -118,6 +134,12 @@ internal class LocalAddressBooks(
         fun remove(context: Context, accountId: String, url: String? = null) {
             val entries = AddressBookAccounts(context).listFor(accountId).filter { url == null || it.url == url }
             remove(context, entries)
+        }
+
+        /** [countOnlyHere] for an address book that is about to be switched off; 0 without access to the contacts. */
+        fun countOnlyHere(context: Context, accountId: String, url: String): Int {
+            if (!ContactsAccess.isGranted(context)) return 0
+            return ContactsAccess.client(context)?.use { LocalAddressBooks(context, accountId, it).countOnlyHere(url) } ?: 0
         }
 
         /** Removes the address books whose Sanctum account is gone, for example in the Android settings. */

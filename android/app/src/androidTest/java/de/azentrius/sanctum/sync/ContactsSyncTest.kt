@@ -12,6 +12,7 @@ import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import android.provider.ContactsContract
+import android.provider.ContactsContract.AggregationExceptions
 import android.provider.ContactsContract.CommonDataKinds.GroupMembership
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Phone
@@ -44,9 +45,9 @@ import java.util.UUID
  * Contacts Provider: which address books are on from the start, the first download with photo and
  * groups, a repeated sync without duplicates, changes and deletions on the server, a contact deleted
  * and made again there (which Nextcloud reports as deleted), a sync token the server rejects; what
- * apps change on the device in spite of the read-only marks; an address book renamed, switched off
- * and on and removed on the server, two with the same name, and a Sanctum account that is gone. The
- * calendars and the other contacts on the device stay as they are.
+ * apps change on the device in spite of the read-only marks; favourites and ringtones; an address
+ * book renamed, switched off and on and removed on the server, two with the same name, and a Sanctum
+ * account that is gone. The calendars and the other contacts on the device stay as they are.
  */
 @RunWith(AndroidJUnit4::class)
 class ContactsSyncTest {
@@ -218,22 +219,6 @@ class ContactsSyncTest {
         assertEquals(contacts, contacts(bookUrl))
         assertSync(changes = 0)
 
-        // A favourite and a ringtone are only on the phone: they stay, also when the contact changes on
-        // the server, until the user takes them away
-        val ringtone = "content://settings/system/ringtone"
-        assertEquals(1, setMarks(anna, starred = 1, ringtone = ringtone))
-        assertSync(changes = 0)
-        assertEquals(listOf("1", ringtone), marks(anna))
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler", "TEL:+49 30 1111"))
-        assertSync(changes = 1)
-        assertEquals("Anna Adler", contacts(bookUrl)["anna.vcf"])
-        assertEquals(listOf("1", ringtone), marks(anna))
-        assertEquals(1, setMarks(anna, starred = 0, ringtone = null))
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt", "TEL:+49 30 1111"))
-        assertSync(changes = 1)
-        assertEquals(listOf("0", null), marks(anna))
-        assertMarkedReadOnly(bookUrl)
-
         // A contact an app adds in spite of everything is not lost
         val name = checkNotNull(accountOf(bookUrl)).name
         val added = resolver.insert(
@@ -242,6 +227,48 @@ class ContactsSyncTest {
         )
         assertSync(changes = 0)
         assertEquals("0", rawContact(ContentUris.parseId(checkNotNull(added)), RawContacts.DELETED))
+    }
+
+    /** Favourites and ringtones are only on the phone: they stay until the user takes them away. */
+    @Test
+    fun keepsFavourites(): Unit = runBlocking {
+        server.makeAddressBook(bookUrl, "Sanctum CI")
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt"))
+        syncOk()
+        val anna = rowIds(bookUrl).getValue("anna.vcf")
+        val marked = listOf("1", "content://settings/system/ringtone")
+        val unmarked = listOf("0", null)
+        setMarks(anna, marked)
+        assertSync(changes = 0)
+        assertEquals(marked, marks(anna))
+        assertEquals("1", rawContact(anna, RawContacts.STARRED))
+
+        // Also when the contact changes on the server
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler"))
+        assertSync(changes = 1)
+        assertEquals(marked, marks(anna))
+        assertMarkedReadOnly(bookUrl)
+
+        // The same person in two address books: a favourite taken away does not come back
+        server.makeAddressBook(otherUrl, "Sanctum CI other")
+        server.putContact(otherUrl + "anna.vcf", card("other-anna", "Anna Adler"))
+        assertSync(changes = 1)
+        merge(anna, rowIds(otherUrl).getValue("anna.vcf"))
+        assertSync(changes = 0)
+        assertEquals(marked, marks(anna))
+        setMarks(anna, unmarked)
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt"))
+        assertSync(changes = 1)
+        assertEquals(unmarked, marks(anna))
+
+        // Later the person gets a contact that can be changed: the favourite stays, now with that one
+        setMarks(anna, marked)
+        assertSync(changes = 0)
+        merge(anna, deviceContact)
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler"))
+        assertSync(changes = 1)
+        assertEquals(marked, marks(anna))
+        assertEquals(marked, marks(deviceContact))
     }
 
     @Test
@@ -361,12 +388,27 @@ class ContactsSyncTest {
     private fun mergedContact(rawContactId: Long): Uri =
         ContentUris.withAppendedId(Contacts.CONTENT_URI, checkNotNull(rawContact(rawContactId, RawContacts.CONTACT_ID)).toLong())
 
-    private fun setMarks(rawContactId: Long, starred: Int, ringtone: String?): Int = resolver.update(
-        mergedContact(rawContactId),
-        contentValuesOf(Contacts.STARRED to starred, Contacts.CUSTOM_RINGTONE to ringtone),
-        null,
-        null,
-    )
+    /** As the contacts app does it: favourite and ringtone. */
+    private fun setMarks(rawContactId: Long, marks: List<String?>) {
+        val values = contentValuesOf(Contacts.STARRED to marks[0], Contacts.CUSTOM_RINGTONE to marks[1])
+        assertEquals(1, resolver.update(mergedContact(rawContactId), values, null, null))
+        assertEquals(marks, marks(rawContactId))
+    }
+
+    /** Makes one person of two raw contacts, as the user can in the contacts app. */
+    private fun merge(first: Long, second: Long) {
+        resolver.update(
+            AggregationExceptions.CONTENT_URI,
+            contentValuesOf(
+                AggregationExceptions.TYPE to AggregationExceptions.TYPE_KEEP_TOGETHER,
+                AggregationExceptions.RAW_CONTACT_ID1 to first,
+                AggregationExceptions.RAW_CONTACT_ID2 to second,
+            ),
+            null,
+            null,
+        )
+        assertEquals("not merged", mergedContact(first), mergedContact(second))
+    }
 
     private fun marks(rawContactId: Long): List<String?> =
         query(mergedContact(rawContactId), arrayOf(Contacts.STARRED, Contacts.CUSTOM_RINGTONE), null, null).single()

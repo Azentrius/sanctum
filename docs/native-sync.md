@@ -364,14 +364,18 @@ How 3e-1 is built:
 - **Read-only until 3e-2:** the sync adapter of the address books does not support uploads and names no
   fields to edit, so contacts apps offer neither editing nor these accounts for new contacts; the
   rows are marked read-only as well. What an app changes or deletes anyway is undone by the next sync;
-  a contact an app adds anyway stays on the phone.
+  a contact an app adds anyway stays on the phone, and switching its address book off asks first.
 - **Favourites and ringtones** are only on the phone and stay there (`ContactMarks`): the provider keeps
   them at the merged contact but not in read-only raw contacts, from which it works them out again when
-  a contact changes. So each sync copies them there first.
+  a contact changes. So each sync copies them there first, for the address books of all accounts at
+  once. A mark that a contact of another account carries stays with that one, except with DAVx5's, which
+  may go soon.
 - **Permission:** contacts and calendars are independent. Without calendar access only the address
   books sync, without contacts access only the calendars. An error in one part does not hold up the
   other, unless the server cannot be reached or rejects the password; the first error is what the
-  settings show.
+  settings show. New access starts a sync wherever the user gave it, also while another one runs. When
+  the access is taken away, the contacts stay as they are, and the switches still remove them.
+- **Uploads** of calendar changes leave the address books out, so an event does not wait for them.
 - **App:** the sync settings, now "Calendars and contacts" in the settings menu, gain the access to the
   contacts with a note on privacy, and per account the address books with a switch each.
 
@@ -408,7 +412,7 @@ How 3e-1 is built:
 - `ContactsSyncTest` covers the address books: discovery with the two that are off, the first download
   with a photo and a group, a repeated sync without duplicates, a contact changed, deleted, and made
   again on the server, a sync token the server rejects, changes made on the phone against the
-  read-only marks, an address book renamed, switched off and on and removed on the server, a Sanctum
+  read-only marks, favourites and ringtones, an address book renamed, switched off and on and removed on the server, a Sanctum
   account removed with its address books, and that the calendars and the other contacts on the device
   stay as they are.
 
@@ -419,4 +423,6 @@ every event appears twice in the phone's calendar app. Sanctum cannot see what D
 says this where it asks for calendar access and in the sync settings. Since 3d every account
 syncs without being switched on, so whoever used DAVx5 for the same accounts switches it off there
 when updating. Contacts are different: they stay off until they are allowed in the sync settings, where
-Sanctum says the same about DAVx5.
+Sanctum says the same about DAVx5. Favourites and ringtones set with DAVx5's contacts carry over if
+Sanctum has synced the address book before it is switched off in DAVx5, as long as Android shows both as
+one person.

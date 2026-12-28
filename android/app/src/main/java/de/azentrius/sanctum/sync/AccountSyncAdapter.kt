@@ -37,7 +37,7 @@ internal abstract class AccountSyncAdapter(context: Context) : AbstractThreadedS
         try {
             val upload = extras.containsKey(ContentResolver.SYNC_EXTRAS_UPLOAD)
             val accountId = accountToSync(account, upload) ?: return
-            val outcome = runBlocking { AccountSync.runIfEnabled(context, accountId, manual = !upload) }
+            val outcome = runBlocking { AccountSync.runIfEnabled(context, accountId, manual = !upload, onlyUpload = upload) }
             if (outcome?.code?.retry == true) SyncScheduler(context).syncNow(accountId)
         } catch (e: Exception) {
             // Also when the framework cancels the sync (an interrupt); the next run picks up

@@ -27,6 +27,10 @@ class LocalNetworkPlugin : Plugin() {
             call.reject("Missing 'url'")
             return
         }
-        call.resolve(JSObject().put("blocked", LocalNetwork.blocks(context, url)))
+        // The lookup of the name may take long
+        val appContext = context.applicationContext
+        PluginWork.answer(call, "The address could not be checked", "CHECK_FAILED") {
+            JSObject().put("blocked", LocalNetwork.blocks(appContext, url))
+        }
     }
 }

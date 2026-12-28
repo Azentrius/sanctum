@@ -6,7 +6,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
-import com.getcapacitor.PluginCall
 import de.azentrius.sanctum.sync.TestServer
 import okhttp3.Protocol
 import okhttp3.Response
@@ -16,7 +15,6 @@ import okio.ForwardingSource
 import okio.buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,9 +25,6 @@ import java.net.URI
 import java.util.Base64
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-
-/** Shorter than the 30 seconds a request waits, so a call held up by one fails the test. */
-private const val WAIT_MS = 20_000
 
 /**
  * The requests of the plugins DavHttp and CertPin (CI job `sync`): in the running app a server that
@@ -70,7 +65,7 @@ class PluginHttpTest {
     @Test
     fun answersARequestOnce() {
         val server = TestServer.fromArguments()
-        val call = RecordedCall("${server.url.trimEnd('/')}/status.php")
+        val call = request("${server.url.trimEnd('/')}/status.php")
         PluginHttp.request(context, call) { server.trust(this) }
 
         val data = call.onlyAnswer().data
@@ -89,7 +84,7 @@ class PluginHttpTest {
         val pins = CertPinStore.getInstance()
         pins.syncPins(JSArray().apply { put(entry) })
         try {
-            val call = RecordedCall("${server.url.trimEnd('/')}/status.php")
+            val call = request("${server.url.trimEnd('/')}/status.php")
             PluginHttp.request(context, call) { server.trust(this) }
             assertEquals(CertPinStore.PIN_MISMATCH_CODE, call.onlyAnswer().code)
         } finally {
@@ -99,22 +94,22 @@ class PluginHttpTest {
 
     @Test
     fun answersEveryFailureOnce() {
-        val notAnAddress = RecordedCall("not an address")
+        val notAnAddress = request("not an address")
         PluginHttp.request(context, notAnAddress)
         assertNotNull(notAnAddress.onlyAnswer().error)
 
         val closedPort = ServerSocket(0).use { it.localPort }
-        val refused = RecordedCall("https://127.0.0.1:$closedPort/")
+        val refused = request("https://127.0.0.1:$closedPort/")
         PluginHttp.request(context, refused)
         assertNotNull(refused.onlyAnswer().error)
 
         // Not an IOException: OkHttp alone would let it end the app
-        val broken = RecordedCall("https://127.0.0.1/")
+        val broken = request("https://127.0.0.1/")
         PluginHttp.request(context, broken) { addInterceptor { throw IllegalStateException("broken") } }
         assertEquals("broken", broken.onlyAnswer().error)
 
         // Fails while the answer is read: OkHttp alone would only log it
-        val cutOff = RecordedCall("https://127.0.0.1/")
+        val cutOff = request("https://127.0.0.1/")
         PluginHttp.request(context, cutOff) {
             addInterceptor { chain ->
                 val source = object : ForwardingSource(Buffer()) {
@@ -158,34 +153,5 @@ class PluginHttpTest {
         return result.poll(WAIT_MS.toLong(), TimeUnit.MILLISECONDS) ?: throw AssertionError("The page does not answer")
     }
 
-    private fun waitUntil(what: String, condition: () -> Boolean) {
-        val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(WAIT_MS.toLong())
-        while (!condition()) {
-            if (System.nanoTime() > end) throw AssertionError("Not within $WAIT_MS ms: $what")
-            Thread.sleep(100)
-        }
-    }
-
-    private class Answer(val data: JSObject?, val error: String?, val code: String?)
-
-    /** A plugin call that keeps its answers instead of sending them to the page. */
-    private class RecordedCall(url: String) :
-        PluginCall(null, "DavHttp", "1", "request", JSObject().put("url", url)) {
-
-        private val answers = LinkedBlockingQueue<Answer>()
-
-        override fun resolve(data: JSObject?) {
-            answers.add(Answer(data, null, null))
-        }
-
-        override fun reject(msg: String?, code: String?, ex: Exception?, data: JSObject?) {
-            answers.add(Answer(null, msg, code))
-        }
-
-        fun onlyAnswer(): Answer {
-            val answer = answers.poll(WAIT_MS.toLong(), TimeUnit.MILLISECONDS) ?: throw AssertionError("No answer")
-            assertNull("answered twice", answers.poll(500, TimeUnit.MILLISECONDS))
-            return answer
-        }
-    }
+    private fun request(url: String) = RecordedCall("DavHttp", "request", JSObject().put("url", url))
 }

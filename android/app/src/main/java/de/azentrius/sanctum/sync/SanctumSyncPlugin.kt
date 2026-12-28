@@ -16,7 +16,11 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import de.azentrius.sanctum.LocalNetwork
-import kotlinx.coroutines.runBlocking
+import de.azentrius.sanctum.PluginRejection
+import de.azentrius.sanctum.PluginWork
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val CALENDAR = "calendar"
 
@@ -76,7 +80,8 @@ class SanctumSyncPlugin : Plugin() {
 
     /**
      * Creates or updates the Android account of a Sanctum account, stores its app password and
-     * starts its sync.
+     * starts its sync. Waits for a removal the app asked for before: after signing in again, the new
+     * account has the same name in Android as the one that is just being removed.
      */
     @PluginMethod
     fun registerAccount(call: PluginCall) {
@@ -95,20 +100,24 @@ class SanctumSyncPlugin : Plugin() {
             call.reject("Missing app password", "INVALID_ACCOUNT")
             return
         }
-        try {
-            val androidAccount = accounts.ensure(account)
-            credentials.put(account.accountId, appPassword)
-            // A new app password: a rejected one no longer holds the sync back
-            val wasRejected = settings.lastOutcome(account.accountId)?.code == SyncOutcome.Code.AUTH
-            if (wasRejected) settings.clearLastOutcome(account.accountId)
-            startSync(androidAccount, account.accountId, syncNow = wasRejected)
-            call.resolve(JSObject().put("name", androidAccount.name))
-        } catch (e: Exception) {
-            call.reject("The account could not be registered", "REGISTER_FAILED", e)
+        PluginWork.answer(call, "The account could not be registered", "REGISTER_FAILED", inOrder) {
+            accountChanges.withLock {
+                val androidAccount = accounts.ensure(account)
+                credentials.put(account.accountId, appPassword)
+                // A new app password: a rejected one no longer holds the sync back
+                val wasRejected = settings.lastOutcome(account.accountId)?.code == SyncOutcome.Code.AUTH
+                if (wasRejected) settings.clearLastOutcome(account.accountId)
+                startSync(androidAccount, account.accountId, syncNow = wasRejected)
+                JSObject().put("name", androidAccount.name)
+            }
         }
     }
 
-    /** Removes the Android account (with its local calendars) and the stored app password. */
+    /**
+     * Removes the Android account (with its local calendars) and the stored app password. A running
+     * sync of the account is stopped: its calendars go anyway, and the app has revoked the app
+     * password by then, unless the server does not answer. Either way the sync could not finish.
+     */
     @PluginMethod
     fun removeAccount(call: PluginCall) {
         val accountId = call.getString("accountId")
@@ -116,14 +125,20 @@ class SanctumSyncPlugin : Plugin() {
             call.reject("Missing accountId", "INVALID_ACCOUNT")
             return
         }
-        try {
-            scheduler.cancel(accountId)
-            val removed = runBlocking { AccountSync.withAccountLock(accountId) { accounts.remove(accountId) } }
-            credentials.remove(accountId)
-            settings.forget(accountId)
-            call.resolve(JSObject().put("removed", removed))
-        } catch (e: Exception) {
-            call.reject("The account could not be removed", "REMOVE_FAILED", e)
+        PluginWork.answer(call, "The account could not be removed", "REMOVE_FAILED", inOrder) {
+            accountChanges.withLock {
+                settings.setEnabled(accountId, false)
+                scheduler.cancel(accountId)
+                AccountSync.stop(accountId)
+                AccountSync.withAccountLock(accountId) {
+                    val removed = accounts.remove(accountId)
+                    credentials.remove(accountId)
+                    settings.forget(accountId)
+                    // Again: the app may have asked for a sync while this waited
+                    scheduler.cancel(accountId)
+                    JSObject().put("removed", removed)
+                }
+            }
         }
     }
 
@@ -194,7 +209,10 @@ class SanctumSyncPlugin : Plugin() {
         }
     }
 
-    /** Switches one calendar; switching it off removes its events from the device. */
+    /**
+     * Switches one calendar; switching it off removes its events from the device. Waits for a running
+     * sync of the account.
+     */
     @PluginMethod
     fun setCalendarSync(call: PluginCall) {
         val accountId = call.getString("accountId")
@@ -204,37 +222,34 @@ class SanctumSyncPlugin : Plugin() {
             call.reject("Missing accountId, calendarId or enabled", "INVALID_ARGUMENT")
             return
         }
-        val androidAccount = accounts.find(accountId)
-        if (androidAccount == null || !hasCalendarPermission()) {
+        if (accounts.find(accountId) == null || !hasCalendarPermission()) {
             call.reject("Unknown account or no calendar access", "NOT_FOUND")
             return
         }
         val discard = call.getBoolean("discardChanges") ?: false
-        try {
-            val result = runBlocking {
-                AccountSync.withAccountLock(accountId) {
-                    withCalendars(androidAccount) { calendars ->
-                        when {
-                            !enabled && !discard && calendars.pendingChanges(calendarId) > 0 -> SwitchResult.PENDING
-                            calendars.setSyncEnabled(calendarId, enabled) -> SwitchResult.DONE
-                            else -> SwitchResult.NOT_FOUND
-                        }
-                    } ?: SwitchResult.NOT_FOUND
+        PluginWork.answer(call, "The calendar could not be switched", "SWITCH_FAILED", inOrder) {
+            AccountSync.withAccountLock(accountId) {
+                switchCalendar(accountId, calendarId, enabled, discard)
+                if (enabled && settings.isEnabled(accountId)) scheduler.syncNow(accountId)
+            }
+            null
+        }
+    }
+
+    private fun switchCalendar(accountId: String, calendarId: Long, enabled: Boolean, discardChanges: Boolean) {
+        // No event is written between the look for changes and the removal of the events
+        val switched = synchronized(calendarWrites) {
+            // Null when the account was removed while the call waited
+            accounts.find(accountId)?.let { account ->
+                withCalendars(account) { calendars ->
+                    if (!enabled && !discardChanges && calendars.pendingChanges(calendarId) > 0) {
+                        throw PluginRejection("Changes on the device are not uploaded yet", "PENDING_CHANGES")
+                    }
+                    calendars.setSyncEnabled(calendarId, enabled)
                 }
             }
-            if (result == SwitchResult.PENDING) {
-                call.reject("Changes on the device are not uploaded yet", "PENDING_CHANGES")
-                return
-            }
-            if (result == SwitchResult.NOT_FOUND) {
-                call.reject("Unknown calendar", "NOT_FOUND")
-                return
-            }
-            if (enabled && settings.isEnabled(accountId)) scheduler.syncNow(accountId)
-            call.resolve()
-        } catch (e: Exception) {
-            call.reject("The calendar could not be switched", "SWITCH_FAILED", e)
         }
+        if (switched != true) throw PluginRejection("Unknown calendar", "NOT_FOUND")
     }
 
     /** Sets the interval of the background sync for all accounts; 0 syncs only on request. */
@@ -395,7 +410,7 @@ class SanctumSyncPlugin : Plugin() {
      */
     private fun write(call: PluginCall, block: () -> Unit) {
         try {
-            block()
+            synchronized(calendarWrites) { block() }
             for ((_, accountId) in accounts.list()) {
                 if (accountId != null && settings.isEnabled(accountId)) scheduler.uploadNow(accountId)
             }
@@ -507,10 +522,22 @@ class SanctumSyncPlugin : Plugin() {
         }
     }
 
-    private enum class SwitchResult { DONE, PENDING, NOT_FOUND }
-
+    /** Shared by all instances: a call that waits goes on when the activity and its plugins are made anew. */
     private companion object {
         const val BRIDGE_VERSION = 4
+
+        /**
+         * Starts the calls that may wait one after the other, in the order the app made them; while
+         * one waits, the next one starts. The locks are fair, so the order stays: a calendar switched
+         * off and on again ends up on, and an account goes after a switch made before.
+         */
+        val inOrder = Dispatchers.IO.limitedParallelism(1)
+
+        /** One account is added or removed at a time. */
+        val accountChanges = Mutex()
+
+        /** Held for each write from Sanctum's calendar and while a calendar is switched; never while waiting. */
+        val calendarWrites = Any()
 
         /** Several rows change at once in a sync; one event for all of them. */
         const val CHANGE_DELAY_MS = 500L

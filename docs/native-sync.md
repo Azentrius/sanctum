@@ -201,6 +201,12 @@ How 3c is built:
   calendars has a change; a network or server error hands the next try to WorkManager.
 - **Switching off** a calendar or an account removes its events from the phone. While changes are
   not uploaded yet, the settings ask first, and switching off anyway drops them.
+- **Waiting for a sync:** switching a calendar and removing an account take the lock of the account.
+  They wait for it off the thread Capacitor runs all native calls on (`PluginWork`), in the order the
+  app made them. A switch lets the running sync finish. A removal stops it: the calendars go anyway,
+  and the app has revoked the app password by then, unless the server does not answer. Adding an
+  account waits for a removal before it, because after signing in again both have the same name in
+  Android.
 - **App:** the settings say that calendar apps can change the events, how conflicts end, and how
   many conflicts the last sync had.
 - **Tests against Nextcloud:** `NextcloudSyncTest` also covers what calendar apps change on the
@@ -300,6 +306,10 @@ What 3d-2 adds to the editor, on Android only (the CalDAV path keeps its fields)
 - `PluginHttpTest` covers the requests of the app itself (`PluginHttp`, for the sign-in and the tasks): in
   the running app a server that does not answer holds up no other native call, and every request is
   answered exactly once, also after an error or with a wrong certificate pin.
+- `WaitingCallsTest` covers the native calls that may wait: during a sync with a server that does not
+  answer, switching a calendar waits and other native calls do not, switches keep their order,
+  removing the account stops the sync, signing in again works right after it, and every call is
+  answered exactly once.
 - `NextcloudSyncTest` covers discovery (a task list is left out), the first download with an
   all-day event and a weekly event with a moved instance, a repeated sync without duplicates,
   changes and deletions on the server, an event deleted and made again on the server between two

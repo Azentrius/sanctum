@@ -19,7 +19,8 @@
   Without the access, the calendar sync says why it stops, and its settings offer to allow it.
 - A server that does not answer no longer holds up the whole app. Everything that needs the phone, such
   as opening the calendar or saving a setting, waited up to 30 seconds for it, and so did the tasks
-  of other accounts.
+  of other accounts. The same goes for switching a calendar or removing an account during a calendar
+  sync; removing an account now stops its sync.
 - The round button and the end of long pages no longer lie under the navigation bar of the phone.
 - The app passwords move to a new store on the first start. Going back to 0.9.0 after that needs a
   new sign-in.

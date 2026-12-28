@@ -88,9 +88,12 @@ German and English, and uses it like a person would: `e2e/` with Playwright.
   made-up data from `e2e/sample-data.mjs`, so a changed plugin has to be changed there too. The job
   `sync` tests the real sync on an emulator.
 
+axe-core checks the accessibility of each page. The rules in `KNOWN_RULES` (`e2e/app.mjs`) have findings
+from before this test, which the summary of each run lists; a finding of any other rule fails it.
+
 The artifact `sanctum-browser-test` of a run has a screenshot of each page, the accessibility findings
-of axe-core and a trace of each failure (`npx playwright show-trace trace.zip`). To run the test on
-your computer: `npm run build`, `npx playwright install --only-shell chromium`, `npm run test:browser`.
+and a trace of each failure (`npx playwright show-trace trace.zip`). To run the test on your computer:
+`npm run build`, `npx playwright install --only-shell chromium`, `npm run test:browser`.
 
 ## Contributing and security
 

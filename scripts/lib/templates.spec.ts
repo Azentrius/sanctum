@@ -46,6 +46,20 @@ describe('texts Ionic brings along', () => {
   it('are translated in the date picker', () => {
     expect(offenders('ion-datetime', (tag) => tag.includes('appDatetimeNames'))).toEqual([]);
   });
+
+  it('are translated on the buttons below the date picker', () => {
+    const translated = (tag: string) =>
+      (!tag.includes('[showDefaultButtons]') || /\[cancelText\]=[^]*\[doneText\]=/.test(tag)) &&
+      (!tag.includes('[showClearButton]') || tag.includes('[clearText]='));
+
+    expect(offenders('ion-datetime', translated)).toEqual([]);
+  });
+});
+
+describe('date fields', () => {
+  it('do not switch between a date and a date with a time, which their button would not notice', () => {
+    expect(offenders('ion-datetime', (tag) => !tag.includes('[presentation]='))).toEqual([]);
+  });
 });
 
 /** What screen readers need and nobody notices missing on the screen. */

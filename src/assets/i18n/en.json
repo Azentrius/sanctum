@@ -362,7 +362,9 @@
     "MINUTE": "Minute",
     "DAY_PERIOD": "AM or PM",
     "TODAY": "today",
-    "SELECTED": "selected"
+    "SELECTED": "selected",
+    "NOT_SET": "Not set",
+    "REMOVE": "Remove"
   },
   "COMMON": {
     "APP": "App",

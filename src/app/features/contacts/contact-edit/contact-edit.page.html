@@ -151,8 +151,13 @@
         datetime="birthday"
         slot="end"
         [appDatetimeButtonLabel]="'CONTACT.BIRTHDAY' | translate"
-      ></ion-datetime-button>
-      <ion-modal [keepContentsMounted]="true" [appAriaLabel]="'CONTACT.BIRTHDAY' | translate">
+      >
+        @if (!form.value.birthday) {
+        <!-- Ionic would show the current day, as if it were set -->
+        <span slot="date-target">{{ 'DATETIME.NOT_SET' | translate }}</span>
+        }
+      </ion-datetime-button>
+      <ion-modal #birthdayModal [keepContentsMounted]="true" [appAriaLabel]="'CONTACT.BIRTHDAY' | translate">
         <ng-template>
           <ion-datetime
             appDatetimeNames
@@ -160,8 +165,11 @@
             presentation="date"
             formControlName="birthday"
             [showDefaultButtons]="true"
+            [showClearButton]="!!form.value.birthday"
             [cancelText]="'APP.CANCEL' | translate"
+            [clearText]="'DATETIME.REMOVE' | translate"
             [doneText]="'APP.OK' | translate"
+            (ionChange)="$event.detail.value || birthdayModal.dismiss()"
           ></ion-datetime>
         </ng-template>
       </ion-modal>

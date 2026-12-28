@@ -36,7 +36,10 @@ export class DatetimeButtonLabelDirective implements OnInit, OnChanges, OnDestro
 
   private write(root: ShadowRoot): void {
     for (const button of Array.from(root.querySelectorAll('button'))) {
-      const value = button.textContent?.trim() ?? '';
+      // A field can pass its own text instead of the date, such as "Not set"
+      const slot = button.querySelector('slot');
+      const shown: Node[] = slot?.assignedNodes({ flatten: true }) ?? [button];
+      const value = shown.map((node) => node.textContent ?? '').join('').trim();
       setName(button, `${this.appDatetimeButtonLabel}, ${value}`);
     }
   }

@@ -8,6 +8,9 @@
   language of the app.
 - The buttons of the task lists above the tasks keep their full name. With several lists they were
   squeezed and cut off.
+- A task without a due date can get one, and a due date can be removed again. The field had no button
+  before. The day counts, without a time; a task that was due at a certain time keeps that time.
+- An all-day event shows only the day of its start, without a time next to it.
 - With a screen reader such as TalkBack:
   - A task can be ticked off. Its checkbox and the button that opens it are two separate controls.
   - Events in the month, week and day view are one stop each, with title, day, time and calendar,

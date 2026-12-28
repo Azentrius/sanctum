@@ -166,7 +166,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
       .pipe(takeUntil(this.destroy$))
       .subscribe(({ lang }) => {
         this.applyFullCalendarLocale(lang);
-        // Their names for screen readers are in the old language
+        // The events still have their names for screen readers in the old language
         void this.reloadEvents();
       });
 

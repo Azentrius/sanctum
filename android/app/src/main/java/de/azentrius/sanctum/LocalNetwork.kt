@@ -27,6 +27,9 @@ object LocalNetwork {
 
     private const val ANDROID_17 = 37
 
+    /** Long enough for a server in the local network, should the check be wrong. */
+    private const val BLOCKED_CONNECT_TIMEOUT_MS = 3_000
+
     /** Whether Android keeps the app out of the local network. */
     fun isRestricted(context: Context): Boolean =
         Build.VERSION.SDK_INT >= ANDROID_17 &&
@@ -55,6 +58,15 @@ object LocalNetwork {
     @JvmStatic
     fun causes(context: Context, url: String, error: Throwable): Boolean =
         error is IOException && error !is SSLException && blocks(context, url)
+
+    /**
+     * How long the app's own requests wait for a connection: shorter when the permission is missing.
+     * They run one after the other with every other native call, so the app would stand still for
+     * the whole [normalMs].
+     */
+    @JvmStatic
+    fun connectTimeoutMs(context: Context, url: String, normalMs: Int): Int =
+        if (blocks(context, url)) minOf(normalMs, BLOCKED_CONNECT_TIMEOUT_MS) else normalMs
 
     private fun links(context: Context): List<IpBlock> {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return emptyList()

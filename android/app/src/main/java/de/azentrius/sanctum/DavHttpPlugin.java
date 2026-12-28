@@ -85,7 +85,7 @@ public class DavHttpPlugin extends Plugin {
             builder.method(method, body);
 
             OkHttpClient client = CertPinStore.getInstance()
-                .newClientBuilder(connectTimeout, readTimeout)
+                .newClientBuilder(LocalNetwork.connectTimeoutMs(getContext(), url, connectTimeout), readTimeout)
                 .build();
 
             try (Response response = client.newCall(builder.build()).execute()) {

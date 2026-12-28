@@ -18,6 +18,7 @@ const config: CapacitorConfig = {
     CapacitorSQLite: {
       iosDatabaseLocation: 'Library/CapacitorDatabase',
       iosIsEncryption: true,
+      iosExcludeFromBackup: true,
       iosKeychainPrefix: 'sanctum',
       iosBiometric: {
         biometricAuth: false,
@@ -31,7 +32,7 @@ const config: CapacitorConfig = {
       },
     },
     PushNotifications: {
-      presentationOptions: ['badge', 'sound', 'alert'],
+      presentationOptions: ['badge', 'sound', 'banner', 'list'],
     },
     LocalNotifications: {
       // The white silhouette of the app icon; no colour, the system tints it.

@@ -73,7 +73,7 @@ jobs:
         with:
           cache-disabled: true
       - name: Install the pinned Android SDK components
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"'
 
       - name: Install from the lockfile
         run: npm ci --no-audit --no-fund
@@ -115,7 +115,7 @@ jobs:
         run: |
           apk=android/app/build/outputs/apk/foss/release/app-foss-release.apk
           bash scripts/verify-foss-purity.sh "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
           mkdir dist
           cp "$apk" "dist/sanctum-$VERSION.apk"
 

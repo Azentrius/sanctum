@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DOCUMENT, NgZone, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonicModule, Platform } from '@ionic/angular/lazy';
 import { App } from '@capacitor/app';
 import { firstValueFrom, take } from 'rxjs';
 
-import { isHardwareBackExitRoute, shouldNavigateToAppLock } from './app.helpers';
+import {
+  forgetEarlierFocus,
+  isHardwareBackExitRoute,
+  shouldNavigateToAppLock,
+} from './app.helpers';
 import { BiometricService } from './core/auth/biometric.service';
 import { BackgroundSyncService } from './core/dav/background-sync.service';
 import { APP_MODULES } from './core/modules/app-modules';
@@ -44,8 +48,13 @@ export class AppComponent implements OnInit {
   private readonly secureStateRecovery = inject(SecureStateRecoveryService);
   private readonly modules = inject(APP_MODULES);
   private readonly nativeSync = inject(NativeSyncAccountsService);
+  private readonly document = inject(DOCUMENT);
+  private readonly zone = inject(NgZone);
 
   ngOnInit(): void {
+    this.zone.runOutsideAngular(() => {
+      this.document.addEventListener('focusin', ({ target }) => forgetEarlierFocus(target));
+    });
     void this.init();
   }
 

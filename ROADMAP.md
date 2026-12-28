@@ -44,7 +44,7 @@ The architecture, the stages and their checks are in [docs/native-sync.md](docs/
 The mapping between iCalendar and the Android calendar builds on DAVx5's open source libraries,
 which are also licensed under the GPL 3.0.
 
-## 4. Tasks in Sanctum (shown again since the next release)
+## 4. Tasks in Sanctum (shown again since 0.9.0)
 
 The tasks stay in Sanctum: there is no sync with Android task apps (see below).
 

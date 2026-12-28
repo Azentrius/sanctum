@@ -4,6 +4,8 @@ const plugin = vi.hoisted(() => ({
   requestPermissions: vi.fn(),
   getSyncOverview: vi.fn(),
   setCalendarSync: vi.fn(),
+  requestContactsAccess: vi.fn(),
+  setAddressBookSync: vi.fn(),
   setSyncInterval: vi.fn(),
   syncNow: vi.fn(),
   syncAll: vi.fn(),
@@ -88,7 +90,7 @@ describe('NativeCalendarSyncService', () => {
     plugin.requestPermissions.mockResolvedValue({ calendar: 'granted' });
 
     await expect(service.ensurePermission()).resolves.toBe(true);
-    expect(plugin.syncAll).toHaveBeenCalledTimes(1);
+    expect(plugin.syncAll).toHaveBeenCalledExactlyOnceWith({ allowed: true });
   });
 
   it('passes calendar switches, the interval and sync requests on', async () => {
@@ -103,6 +105,41 @@ describe('NativeCalendarSyncService', () => {
     });
     expect(plugin.setSyncInterval).toHaveBeenCalledWith({ minutes: 240 });
     expect(plugin.syncNow).toHaveBeenCalledWith({ accountId: 'a' });
+  });
+
+  it('asks for access to the contacts only when told to', async () => {
+    await service.overview();
+    expect(plugin.requestContactsAccess).not.toHaveBeenCalled();
+
+    plugin.requestContactsAccess.mockResolvedValueOnce({ granted: false });
+    await expect(service.requestContactsAccess()).resolves.toBe(false);
+    plugin.requestContactsAccess.mockResolvedValueOnce({ granted: true });
+    await expect(service.requestContactsAccess()).resolves.toBe(true);
+  });
+
+  it('keeps contacts out of the question for calendar access', async () => {
+    plugin.checkPermissions.mockResolvedValue({ calendar: 'prompt', contacts: 'prompt' });
+    plugin.requestPermissions.mockResolvedValue({ calendar: 'granted', contacts: 'prompt' });
+
+    await service.ensurePermission();
+
+    expect(plugin.requestPermissions).toHaveBeenCalledWith({ permissions: ['calendar'] });
+    expect(plugin.requestContactsAccess).not.toHaveBeenCalled();
+  });
+
+  it('passes address book switches on', async () => {
+    const url = 'https://cloud.example.com/remote.php/dav/addressbooks/users/alice/contacts/';
+    await service.setAddressBookSync('a', url, false);
+
+    expect(plugin.setAddressBookSync).toHaveBeenCalledWith({ accountId: 'a', url, enabled: false });
+
+    await service.setAddressBookSync('a', url, false, true);
+    expect(plugin.setAddressBookSync).toHaveBeenLastCalledWith({
+      accountId: 'a',
+      url,
+      enabled: false,
+      discardChanges: true,
+    });
   });
 
   it('drops changes not uploaded yet only when told to', async () => {

@@ -46,6 +46,7 @@ internal class TestServer(
     }
 
     val calendarHome = "${url.trimEnd('/')}/remote.php/dav/calendars/$user/"
+    val addressBookHome = "${url.trimEnd('/')}/remote.php/dav/addressbooks/users/$user/"
 
     private val http = OkHttpClient.Builder()
         .apply { trust(this) }
@@ -76,7 +77,34 @@ internal class TestServer(
     fun putEvent(eventUrl: String, iCalendar: String) =
         send("PUT", eventUrl, iCalendar, "text/calendar; charset=utf-8", 201, 204)
 
-    /** Deletes a calendar or an event; one that is already gone is fine. */
+    fun makeAddressBook(addressBookUrl: String, displayName: String) {
+        val body = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <D:mkcol xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav">
+              <D:set><D:prop>
+                <D:resourcetype><D:collection/><C:addressbook/></D:resourcetype>
+                <D:displayname>$displayName</D:displayname>
+              </D:prop></D:set>
+            </D:mkcol>
+        """.trimIndent()
+        send("MKCOL", addressBookUrl, body, "application/xml; charset=utf-8", 201)
+    }
+
+    /** Gives a calendar or an address book a new name. */
+    fun rename(collectionUrl: String, displayName: String) {
+        val body = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <D:propertyupdate xmlns:D="DAV:">
+              <D:set><D:prop><D:displayname>$displayName</D:displayname></D:prop></D:set>
+            </D:propertyupdate>
+        """.trimIndent()
+        send("PROPPATCH", collectionUrl, body, "application/xml; charset=utf-8", 207)
+    }
+
+    fun putContact(contactUrl: String, vCard: String) =
+        send("PUT", contactUrl, vCard, "text/vcard; charset=utf-8", 201, 204)
+
+    /** Deletes a collection, an event or a contact; one that is already gone is fine. */
     fun delete(resourceUrl: String) = send("DELETE", resourceUrl, null, null, 204, 404)
 
     /** The iCalendar of an event, or null when the server has none. */

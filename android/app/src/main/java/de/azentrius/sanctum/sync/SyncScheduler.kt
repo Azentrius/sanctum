@@ -45,15 +45,20 @@ class SyncScheduler(context: Context) {
         workManager.enqueueUniquePeriodicWork(periodicName(accountId), ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    /** Syncs an account as soon as there is a network; a run already waiting is kept. */
-    fun syncNow(accountId: String) {
+    /**
+     * Syncs an account as soon as there is a network; a run already waiting or running is enough.
+     * Not so when the user has just [allowed] more, access or an address book: a running sync may be
+     * past that already, so a run of its own follows.
+     */
+    fun syncNow(accountId: String, allowed: Boolean = false) {
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(network)
             .setInputData(workDataOf(SyncWorker.KEY_ACCOUNT_ID to accountId, SyncWorker.KEY_MANUAL to true))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
             .addTag(TAG)
             .build()
-        workManager.enqueueUniqueWork(oneTimeName(accountId), ExistingWorkPolicy.KEEP, request)
+        val policy = if (allowed) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP
+        workManager.enqueueUniqueWork(oneTimeName(accountId), policy, request)
     }
 
     /**

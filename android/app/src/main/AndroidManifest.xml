@@ -50,6 +50,30 @@
                 android:resource="@xml/sync_calendars" />
         </service>
 
+        <!-- One Android account per address book: the contacts of an account know no address books -->
+        <service
+            android:name=".sync.AddressBookAuthenticatorService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accounts.AccountAuthenticator" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accounts.AccountAuthenticator"
+                android:resource="@xml/account_authenticator_address_book" />
+        </service>
+
+        <!-- Sync adapter of the address books: syncs on the refresh of a contacts app -->
+        <service
+            android:name=".sync.ContactsSyncAdapterService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.content.SyncAdapter" />
+            </intent-filter>
+            <meta-data
+                android:name="android.content.SyncAdapter"
+                android:resource="@xml/sync_contacts" />
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -77,10 +101,13 @@
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
 
-    <!-- synctools also declares these for contacts and task apps; Sanctum does not sync them (yet) -->
-    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
-    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
-    <uses-permission android:name="android.permission.MANAGE_CONTACTS" tools:node="remove" />
+    <!-- Native contacts sync, asked for in the sync settings only. From Android 17 QPR2 on it is
+         MANAGE_CONTACTS, a switch in the Android settings (see ContactsAccess.kt) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <uses-permission android:name="android.permission.MANAGE_CONTACTS" />
+
+    <!-- synctools also declares these for task apps; Sanctum does not sync with them -->
     <uses-permission android:name="org.dmfs.permission.READ_TASKS" tools:node="remove" />
     <uses-permission android:name="org.dmfs.permission.WRITE_TASKS" tools:node="remove" />
     <uses-permission android:name="org.tasks.permission.READ_TASKS" tools:node="remove" />

@@ -3,6 +3,8 @@ package de.azentrius.sanctum.sync
 
 import android.Manifest
 import android.provider.CalendarContract
+import android.provider.ContactsContract.RawContacts
+import androidx.core.content.contentValuesOf
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,19 +42,25 @@ private const val START_MS = 60_000
  * The calls of the plugins SanctumSync and LocalNetwork that may wait (CI job `sync`), sent through
  * the bridge of the running app as the page sends them. While a sync waits for a server that does not
  * answer, switching a calendar waits for the sync, but no other native call does. Removing the account
- * ends the sync. The calls keep their order, and each gets exactly one answer.
+ * ends the sync. The calls keep their order, and each gets exactly one answer. The calls for address
+ * books answer the same way.
  */
 @RunWith(AndroidJUnit4::class)
 class WaitingCallsTest {
 
     @get:Rule
-    val calendarAccess: GrantPermissionRule =
-        GrantPermissionRule.grant(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+    val access: GrantPermissionRule = GrantPermissionRule.grant(
+        Manifest.permission.READ_CALENDAR,
+        Manifest.permission.WRITE_CALENDAR,
+        Manifest.permission.READ_CONTACTS,
+        Manifest.permission.WRITE_CONTACTS,
+    )
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val accounts = SyncAccounts(context)
     private val credentials = CredentialStore.forContext(context)
     private val settings = SyncSettings.forContext(context)
+    private val addressBooks = AddressBookStore.forContext(context)
 
     private val run = UUID.randomUUID().toString().take(8)
     private val strayId = "ci-stray-$run"
@@ -91,6 +99,8 @@ class WaitingCallsTest {
             settings.setEnabled(id, false)
             SyncScheduler(context).cancel(id)
             AccountSync.stop(id)
+            LocalAddressBooks.remove(context, id)
+            addressBooks.forget(id)
             accounts.remove(id)
             credentials.remove(id)
             settings.forget(id)
@@ -172,6 +182,57 @@ class WaitingCallsTest {
         val check = call("LocalNetwork", "check", JSObject().put("url", account.serverUrl)).onlyAnswer()
         assertEquals(LocalNetwork.blocks(context, account.serverUrl), check.data?.getBoolean("blocked"))
     }
+
+    @Test
+    fun switchesAnAddressBook() {
+        // Should a sync start, it ends at once
+        server.close()
+        val url = "${account.serverUrl}/contacts/"
+        addressBooks.set(accountId, listOf(AddressBook(url, "Waiting", writable = true, enabled = true)))
+        checkNotNull(ContactsAccess.client(context)).use { client ->
+            LocalAddressBooks(context, accountId, client).update(addressBooks.list(accountId), account.androidAccountName)
+        }
+        val accountNames = { AddressBookAccounts(context).listFor(accountId).map { it.account.name } }
+        assertEquals(listOf("Waiting (${account.androidAccountName})"), accountNames())
+
+        val access = call("SanctumSync", "requestContactsAccess", JSObject()).onlyAnswer()
+        assertEquals(true, access.data?.getBoolean("granted"))
+        val overview = checkNotNull(call("SanctumSync", "getSyncOverview", JSObject()).onlyAnswer().data)
+        assertEquals("granted", overview.getString("contactsAccess"))
+        val listed = overview.getJSONArray("accounts")
+        val state = (0 until listed.length()).map { listed.getJSONObject(it) }.single { it.getString("accountId") == accountId }
+        val book = state.getJSONArray("addressBooks").getJSONObject(0)
+        assertEquals(listOf(url, "Waiting", true), listOf(book.get("url"), book.get("name"), book.get("syncEnabled")))
+
+        assertEquals("INVALID_ARGUMENT", call("SanctumSync", "setAddressBookSync", JSObject()).onlyAnswer().code)
+        assertEquals("NOT_FOUND", switchAddressBook("$url-", enabled = false).onlyAnswer().code)
+        // A contact an app added is nowhere else: it does not go without a word
+        context.contentResolver.insert(
+            RawContacts.CONTENT_URI,
+            contentValuesOf(
+                RawContacts.ACCOUNT_NAME to accountNames().single(),
+                RawContacts.ACCOUNT_TYPE to AddressBookAccounts.ACCOUNT_TYPE,
+            ),
+        )
+        assertEquals("PENDING_CHANGES", switchAddressBook(url, enabled = false).onlyAnswer().code)
+        assertTrue("switched off", addressBooks.list(accountId).single().enabled)
+        assertEquals(1, accountNames().size)
+        assertNull(switchAddressBook(url, enabled = false, discardChanges = true).onlyAnswer().error)
+        assertEquals(emptyList<String>(), accountNames())
+        assertFalse("still switched on", addressBooks.list(accountId).single().enabled)
+        assertNull(switchAddressBook(url, enabled = true).onlyAnswer().error)
+        assertTrue("still switched off", addressBooks.list(accountId).single().enabled)
+
+        val removal = call("SanctumSync", "removeAccount", JSObject().put("accountId", accountId)).onlyAnswer()
+        assertEquals(true, removal.data?.getBoolean("removed"))
+        assertEquals(emptyList<AddressBook>(), addressBooks.list(accountId))
+    }
+
+    private fun switchAddressBook(url: String, enabled: Boolean, discardChanges: Boolean = false): RecordedCall = call(
+        "SanctumSync",
+        "setAddressBookSync",
+        JSObject().put("accountId", accountId).put("url", url).put("enabled", enabled).put("discardChanges", discardChanges),
+    )
 
     /** Runs a sync the way the sync adapter does; the scheduled job is not involved. */
     private fun startSync(): Future<SyncOutcome?> =

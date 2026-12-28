@@ -501,7 +501,7 @@
     "DENIED": "Sanctum darf deinen Server im Heimnetz nicht erreichen. Du kannst „Geräte in der Nähe“ in den Android-Einstellungen für Sanctum erlauben."
   },
   "NATIVE_SYNC": {
-    "TITLE": "Kalender-Sync",
+    "TITLE": "Kalender und Kontakte",
     "INTRO": "Sanctum legt die Kalender deiner Konten im Android-Kalender ab und zeigt sie von dort. So zeigen auch andere Kalender-Apps und Widgets deine Termine. Der Sync läuft im Hintergrund, auch wenn Sanctum geschlossen ist. Einzelne Kalender kannst du auslassen.",
     "PRIVACY": "Jede App mit Kalenderzugriff kann diese Termine lesen, wie bei DAVx5.",
     "EDITING": "Andere Kalender-Apps können diese Termine ändern. Sanctum lädt eine Änderung sofort hoch, ohne Verbindung beim nächsten Sync. Kalender, die du auf dem Server nur lesen darfst, bleiben schreibgeschützt.",
@@ -525,13 +525,27 @@
     "PENDING_TITLE": "Änderungen noch nicht hochgeladen",
     "PENDING_BODY": "Einige Termine wurden auf diesem Handy geändert und sind noch nicht auf dem Server. Beim Ausschalten verschwinden sie vom Handy, und diese Änderungen gehen verloren. Synchronisiere vorher, um sie zu behalten.",
     "PENDING_DISCARD": "Trotzdem ausschalten",
+    "CONTACTS": {
+      "TITLE": "Kontakte",
+      "HINT": "Sanctum kann auch die Adressbücher deiner Konten in den Android-Kontakten ablegen. Dann kennen die Telefon-App und andere Apps die Namen. Bis du es erlaubst, bleiben sie aus.",
+      "IN_SETTINGS": "Android öffnet dafür seine Einstellungen. Schalte dort den Zugriff für Sanctum ein und komm zurück.",
+      "GRANT": "Kontakte erlauben",
+      "DENIED": "Kein Zugriff auf die Kontakte. Du kannst ihn in den Android-Einstellungen für Sanctum erlauben.",
+      "PRIVACY": "Jede App mit Zugriff auf die Kontakte kann sie lesen, wie bei DAVx5, und manche Apps schicken sie an eigene Server.",
+      "LOST": "Sanctum hat keinen Zugriff mehr auf die Kontakte. Was es dort abgelegt hat, bleibt unverändert, bis du den Zugriff wieder erlaubst oder das Adressbuch ausschaltest.",
+      "EDITING": "Kontakte kommen vorerst nur vom Server. Was eine andere App hier ändert oder löscht, macht der nächste Sync rückgängig.",
+      "DAVX5": "Synchronisiert DAVx5 diese Adressbücher schon, schalte sie dort ab. Sonst siehst du jeden Kontakt doppelt.",
+      "ADDRESS_BOOK": "Adressbuch {{name}}",
+      "ONLY_HERE_TITLE": "Kontakte nur auf diesem Handy",
+      "ONLY_HERE_BODY": "Eine andere App hat Kontakte in diesem Adressbuch gespeichert. Sie sind nur auf diesem Handy, und beim Ausschalten werden sie gelöscht."
+    },
     "STATUS": {
       "RUNNING": "Wird synchronisiert…",
       "PENDING": "Wartet auf den ersten Sync",
       "OK": "Zuletzt synchronisiert: {{time}}",
       "AUTH": "Der Server hat das App-Passwort abgelehnt ({{time}}). Melde dich bei dem Konto neu an.",
       "CREDENTIALS": "Kein App-Passwort auf diesem Gerät. Melde dich bei dem Konto neu an.",
-      "PERMISSION": "Kein Kalenderzugriff ({{time}}).",
+      "PERMISSION": "Kein Zugriff auf Kalender und Kontakte ({{time}}).",
       "CERTIFICATE": "Das Zertifikat des Servers hat sich geändert ({{time}}). Öffne Sanctum, um es zu prüfen.",
       "NETWORK": "Keine Verbindung zum Server ({{time}}). Sanctum versucht es erneut.",
       "LOCAL_NETWORK": "Kein Zugriff auf das Heimnetz ({{time}}).",

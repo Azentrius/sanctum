@@ -35,7 +35,7 @@ export class SettingsMenuComponent {
   preventScreenshotsEnabled = true;
   securityStatusLoading = true;
 
-  /** The calendar sync with the Android calendar exists only in the Android app. */
+  /** The sync with the Android calendar and contacts exists only in the Android app. */
   readonly nativeSyncAvailable = inject(NativeSyncAccountsService).isAvailable();
 
   readonly available = toSignal(

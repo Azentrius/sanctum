@@ -2,15 +2,20 @@
 package de.azentrius.sanctum.sync
 
 import android.Manifest
+import android.accounts.Account
+import android.content.ContentProviderClient
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
+import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import at.bitfire.dav4jvm.ktor.exception.DavException
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.dav4jvm.ktor.exception.UnauthorizedException
+import at.bitfire.synctools.storage.LocalStorageClient
 import de.azentrius.sanctum.CertPinStore
 import de.azentrius.sanctum.LocalNetwork
+import io.ktor.client.HttpClient
 import io.ktor.http.Url
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -31,8 +36,10 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * One sync of one Sanctum account: its calendars from the server, then for every calendar that
- * syncs the changes made on the device up and the changes on the server down. Returns how it ended
- * instead of throwing; the caller stores the outcome.
+ * syncs the changes made on the device up and the changes on the server down; after that its
+ * address books, from the server only. Each half needs its own permission and runs without the other.
+ * A run that only uploads leaves the address books out: nothing of them goes to the server yet.
+ * Returns how it ended instead of throwing; the caller stores the outcome.
  */
 internal class AccountSync(
     private val context: Context,
@@ -42,54 +49,126 @@ internal class AccountSync(
 
     private val logger = Logger.getLogger(javaClass.name)
 
-    suspend fun run(accountId: String): SyncOutcome {
+    suspend fun run(accountId: String, onlyUpload: Boolean = false): SyncOutcome {
         val accounts = SyncAccounts(context)
-        val androidAccount = accounts.find(accountId) ?: return outcome(SyncOutcome.Code.ERROR)
+        val androidAccount = accounts.find(accountId)
+        if (androidAccount == null) {
+            // Removed in the Android settings; its calendars went with it, its address books did not
+            LocalAddressBooks.remove(context, accountId)
+            return outcome(SyncOutcome.Code.ERROR)
+        }
         val account = accounts.read(androidAccount) ?: return outcome(SyncOutcome.Code.ERROR)
         val appPassword = CredentialStore.forContext(context).get(accountId)
             ?: return outcome(SyncOutcome.Code.CREDENTIALS)
-        if (!hasCalendarPermission(context)) return outcome(SyncOutcome.Code.PERMISSION)
-        val client = context.contentResolver.acquireContentProviderClient(CalendarContract.AUTHORITY)
-            ?: return outcome(SyncOutcome.Code.ERROR)
+
+        val calendars = hasCalendarPermission(context)
+        val contacts = !onlyUpload && ContactsAccess.isGranted(context)
+        if (!calendars && !contacts) return outcome(SyncOutcome.Code.PERMISSION)
 
         val version = appVersion()
         return try {
             SyncHttp.client(account, appPassword, "Sanctum/$version (Android)", configureHttp).use { http ->
-                val calendars = LocalCalendars(androidAccount, client)
-                val remote = CalendarDiscovery(http).discover(account)
-                var changes = 0
-                var conflicts = 0
-                for (local in calendars.update(remote).filter { it.syncEnabled }) {
-                    val calendar = calendars.provider.getCalendar(local.id) ?: continue
-                    val upload = CalendarUpload(
-                        http = http,
-                        calendar = calendar,
-                        url = Url(local.url),
-                        accountName = androidAccount.name,
-                        prodId = "-//Azentrius//Sanctum $version//EN",
-                        copyLabel = copyLabel(),
-                    ).run()
-                    changes += upload.uploaded
-                    conflicts += upload.conflicts
-                    changes += CalendarDownload(http, calendar, Url(local.url)).run()
+                val parts = buildList<suspend () -> Changes> {
+                    if (calendars) add { syncCalendars(http, androidAccount, account, version) }
+                    if (contacts) add { syncAddressBooks(http, androidAccount, account) }
                 }
-                outcome(SyncOutcome.Code.OK, changes, conflicts)
+                runParts(account, parts)
             }
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
-            // A sync that was stopped may end with an error of its connection
-            currentCoroutineContext().ensureActive()
-            val code = when {
-                LocalNetwork.causes(context, account.serverUrl, e) -> SyncOutcome.Code.LOCAL_NETWORK
-                else -> codeOf(e)
+            outcome(failureOf(account, e))
+        }
+    }
+
+    /**
+     * Runs the parts one after the other. An error in one does not hold up the next, unless that would
+     * fail the same way; the first error is the outcome of the sync.
+     */
+    private suspend fun runParts(account: SanctumAccount, parts: List<suspend () -> Changes>): SyncOutcome {
+        var changes = Changes()
+        var failure: SyncOutcome.Code? = null
+        for (part in parts) {
+            try {
+                changes += part()
+            } catch (e: Exception) {
+                val code = failureOf(account, e)
+                if (failure == null) failure = code
+                if (code in SERVER_OUT_OF_REACH) break
             }
-            // No message: it may name the server or the account
-            logger.log(Level.WARNING, "Sync failed: ${code.wire} (${e.javaClass.simpleName})")
-            outcome(code)
+        }
+        return outcome(failure ?: SyncOutcome.Code.OK, changes.items, changes.conflicts)
+    }
+
+    /** What to report for an exception; throws when the sync was stopped. */
+    private suspend fun failureOf(account: SanctumAccount, error: Exception): SyncOutcome.Code {
+        if (error is CancellationException) throw error
+        // A sync that was stopped may end with an error of its connection
+        currentCoroutineContext().ensureActive()
+        val code = when {
+            LocalNetwork.causes(context, account.serverUrl, error) -> SyncOutcome.Code.LOCAL_NETWORK
+            else -> codeOf(error)
+        }
+        // No message: it may name the server or the account
+        logger.log(Level.WARNING, "Sync failed: ${code.wire} (${error.javaClass.simpleName})")
+        return code
+    }
+
+    private suspend fun syncCalendars(
+        http: HttpClient,
+        androidAccount: Account,
+        account: SanctumAccount,
+        version: String,
+    ): Changes = withProvider(CalendarContract.AUTHORITY) { client ->
+        val calendars = LocalCalendars(androidAccount, client)
+        val remote = CalendarDiscovery(http).discover(account)
+        var changes = Changes()
+        for (local in calendars.update(remote).filter { it.syncEnabled }) {
+            val calendar = calendars.provider.getCalendar(local.id) ?: continue
+            val upload = CalendarUpload(
+                http = http,
+                calendar = calendar,
+                url = Url(local.url),
+                accountName = androidAccount.name,
+                prodId = "-//Azentrius//Sanctum $version//EN",
+                copyLabel = copyLabel(),
+            ).run()
+            changes += Changes(upload.uploaded, upload.conflicts)
+            changes += Changes(CalendarDownload(http, calendar, Url(local.url)).run())
+        }
+        changes
+    }
+
+    private suspend fun syncAddressBooks(http: HttpClient, androidAccount: Account, account: SanctumAccount): Changes =
+        withProvider(ContactsContract.AUTHORITY) { client ->
+            val store = AddressBookStore.forContext(context)
+            val remote = AddressBookDiscovery(http).discover(account)
+            val books = AddressBook.merge(store.list(account.accountId), remote)
+            store.set(account.accountId, books)
+            val storage = LocalStorageClient(client)
+            ContactMarks.keep(storage)
+            val local = LocalAddressBooks(context, account.accountId, client).update(books, androidAccount.name)
+            var changes = Changes()
+            for (found in remote) {
+                val book = local[found.url] ?: continue
+                changes += Changes(ContactDownload(http, book, Url(found.url), found.vCard4).run())
+            }
+            // A new contact may belong to a person who has a favourite in another account
+            if (changes.items > 0) ContactMarks.keep(storage)
+            changes
+        }
+
+    private suspend fun <T> withProvider(authority: String, block: suspend (ContentProviderClient) -> T): T {
+        val client = context.contentResolver.acquireContentProviderClient(authority)
+            ?: throw SyncFailure(SyncOutcome.Code.ERROR, "no provider")
+        return try {
+            block(client)
         } finally {
             client.close()
         }
+    }
+
+    /** What a part of a sync did: items added, changed or removed, and conflicts that left a copy. */
+    private data class Changes(val items: Int = 0, val conflicts: Int = 0) {
+        operator fun plus(other: Changes) = Changes(items + other.items, conflicts + other.conflicts)
     }
 
     private fun outcome(code: SyncOutcome.Code, changes: Int = 0, conflicts: Int = 0) =
@@ -108,6 +187,14 @@ internal class AccountSync(
     private fun copyLabel(): String = if (Locale.getDefault().language == "de") "Kopie" else "copy"
 
     companion object {
+        /** After these the next part would fail the same way, or feed the brute-force protection. */
+        private val SERVER_OUT_OF_REACH = setOf(
+            SyncOutcome.Code.AUTH,
+            SyncOutcome.Code.CERTIFICATE,
+            SyncOutcome.Code.NETWORK,
+            SyncOutcome.Code.LOCAL_NETWORK,
+        )
+
         /** One sync per account at a time: periodic runs, "sync now" and switches wait for each other. */
         private val locks = ConcurrentHashMap<String, Mutex>()
 
@@ -137,7 +224,12 @@ internal class AccountSync(
          * outcome); trying on every run would only feed the server's brute-force protection, so
          * only a sync the user asked for tries again.
          */
-        suspend fun runIfEnabled(context: Context, accountId: String, manual: Boolean): SyncOutcome? {
+        suspend fun runIfEnabled(
+            context: Context,
+            accountId: String,
+            manual: Boolean,
+            onlyUpload: Boolean = false,
+        ): SyncOutcome? {
             val settings = SyncSettings.forContext(context)
             if (!settings.isEnabled(accountId)) return null
             if (!manual && settings.lastOutcome(accountId)?.code == SyncOutcome.Code.AUTH) return null
@@ -145,7 +237,7 @@ internal class AccountSync(
                 stoppable(accountId) {
                     if (settings.isEnabled(accountId)) {
                         SyncAccounts(context).find(accountId)?.let { SyncFramework.enableUploads(it) }
-                        AccountSync(context).run(accountId).also { settings.setLastOutcome(accountId, it) }
+                        AccountSync(context).run(accountId, onlyUpload).also { settings.setLastOutcome(accountId, it) }
                     } else {
                         // Switched off while waiting for the lock
                         null

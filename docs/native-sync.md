@@ -1,6 +1,6 @@
-# Native calendar sync
+# Native sync
 
-Sanctum syncs the calendars of its Nextcloud accounts with the Android calendar, in the
+Sanctum syncs the calendars and the address books of its Nextcloud accounts with Android, in the
 background and without a separate sync app. This document is the plan for that work: the
 architecture, the stages and what each stage has to prove before the next one starts. It replaces
 the earlier pilot plan, which covered a single test calendar.
@@ -93,6 +93,16 @@ Nextcloud (CalDAV)  <--  WorkManager job (Kotlin, no WebView)  -->  Android Cale
   versions: the event takes the server's version, and the phone's version is uploaded as a new
   event with "(copy)" ("(Kopie)" on a German phone) after its title. Nothing is lost, there is no
   extra dialog, and the user deletes the version not wanted (2026-11-01).
+- Contacts stay off until the user allows them in the sync settings; nothing asks after an update or
+  a sign-in, so nobody who still uses DAVx5 gets every contact twice (2026-12-28).
+- Once contacts are allowed, the user's own and shared address books sync. The two address books
+  Nextcloud makes by itself, all users of the server and "Recently contacted", are listed but off
+  (2026-12-28).
+- Contact groups are the categories of a contact (`CATEGORIES`), as Nextcloud's own Contacts app
+  keeps them and as DAVx5 recommends for Nextcloud. Groups as vCards of their own are not supported
+  (2026-12-28).
+- A conflict in a contact keeps both versions as for events: the contact takes the server's, the
+  phone's becomes a second contact with "(copy)" after its name (2026-12-28).
 
 ## Stages
 
@@ -290,8 +300,84 @@ What 3d-2 adds to the editor, on Android only (the CalDAV path keeps its fields)
 
 ### 3e Contacts
 
-- The address books of all accounts in the Android contacts, with the same building blocks
-  (`synctools` contacts mapping, CardDAV, the same accounts and jobs).
+The address books of all accounts in the Android contacts, with the same building blocks: the
+contacts mapping of `synctools`, CardDAV through dav4jvm, and the accounts, credentials, pins, jobs
+and the lock per account of the calendars. In two parts, each a pull request of its own:
+
+- **3e-1, server to phone:** discovery, download, photos, groups, the address books in the sync
+  settings, the permission. The contacts are read-only on the phone.
+- **3e-2, phone to server:** upload with `If-Match` and `If-None-Match`, conflicts with a copy,
+  address books the user may write become editable, new contacts and groups from any contacts app.
+  Before that an update of the `synctools` copy: since 2026-10-29 upstream has fixed how phone types,
+  messenger links and a department without a company are written back.
+
+Sanctum's own contacts screens stay hidden; showing them again, on the Android contacts, is a step
+after 3e.
+
+**Checked against DAVx5 (`95276238`, 2026-12-28) and Android's documentation:**
+
+- The Contacts Provider knows accounts, but no address books inside an account. DAVx5 makes an Android
+  account of its own for every address book, with an account type of its own, and Sanctum does the
+  same: type `de.azentrius.sanctum.addressbook`. The alternatives do not hold: one Android account for
+  all address books of a Sanctum account loses which contact belongs where and mixes read-only with
+  writable ones, and the column `data_set` is meant for several sync adapters of one account, is not
+  shown by contacts apps and has no sync state of its own.
+- **`SyncAccounts`** lists only the type `de.azentrius.sanctum`. The app compares that list with its
+  accounts at start and removes what it does not know, so it never sees, and never removes, an address
+  book account. The other way round these need a clean-up of their own: an address book account
+  whose Sanctum account is gone is removed when the app starts and on the next background run.
+- **Removing an account** removes its address book accounts first, under the lock of the account,
+  then the account itself. Nothing changes on the server.
+- **The app password** stays in `CredentialStore` under the id of the Sanctum account. An address book
+  account holds that id and the URL of its address book, no password.
+- **Android 17 QPR2** (37.2) has the permission `MANAGE_CONTACTS`: no dialog, but a switch in the
+  Android settings ("Special app access"). Google says that apps for the Android release after 17 can
+  write contacts only with it. DAVx5 asks for it from 37.2 on instead of `READ_CONTACTS` and
+  `WRITE_CONTACTS`, and Sanctum does the same; whoever has granted the old ones keeps them.
+
+How 3e-1 is built:
+
+- **Discovery** (`AddressBookDiscovery`) on every sync: the principal, its `addressbook-home-set`,
+  the collections there that are address books. What the user chose is kept per account in a store of
+  its own (`AddressBookStore`), because an address book that is switched off has no Android account
+  that could remember it. New address books are on, except the two Nextcloud makes by itself (their
+  names start with `z-server-generated--` and `z-app-generated--`).
+- **Android accounts** (`LocalAddressBooks`): one per address book that syncs, named
+  "Contacts (alice@cloud.example.com)". Two address books with the same name get their folder name
+  added. A new name on the server moves the contacts to an account with the new name, as DAVx5 does:
+  renaming an account would make the provider drop its contacts. Switched off, the account and its
+  contacts go; switched on, they are downloaded again.
+- **Download** (`ContactDownload`): the same steps as for a calendar, now shared
+  (`CollectionDownload`): `sync-collection` or a listing, `addressbook-multiget` in batches, and
+  asking again for what the server calls deleted. The contacts come as vCard 4 where the server offers
+  it, as in DAVx5. File name, ETag and UID are in the sync columns of the raw contact, the sync token
+  in the provider's sync state of the account.
+- **Photos** inside the vCard are stored in full size. The provider processes a photo after the contact
+  is saved, so the ETag is written last: a sync that stops in between fetches the contact again. A
+  photo that is only a link is not loaded: in a shared address book the link comes from someone else,
+  and the phone would open it with the user's address or app password. 3e-2 must keep such a link when
+  it uploads the contact.
+- **Groups:** each category is a group of the address book, visible from the start, because Android
+  hides contacts that are only in hidden groups from some apps, for example car kits. Groups without
+  members go after the sync. A group that is a vCard of its own arrives as a contact, as in DAVx5
+  with this setting.
+- **Read-only until 3e-2:** the sync adapter of the address books does not support uploads and names no
+  fields to edit, so contacts apps offer neither editing nor these accounts for new contacts; the
+  rows are marked read-only as well. What an app changes or deletes anyway is undone by the next sync;
+  a contact an app adds anyway stays on the phone, and switching its address book off asks first.
+- **Favourites and ringtones** are only on the phone and stay there (`ContactMarks`): the provider keeps
+  them at the merged contact but not in read-only raw contacts, from which it works them out again when
+  a contact changes. So each sync copies them there first, for the address books of all accounts at
+  once. A mark that a contact of another account carries stays with that one, except with DAVx5's, which
+  may go soon.
+- **Permission:** contacts and calendars are independent. Without calendar access only the address
+  books sync, without contacts access only the calendars. An error in one part does not hold up the
+  other, unless the server cannot be reached or rejects the password; the first error is what the
+  settings show. New access starts a sync wherever the user gave it, also while another one runs. When
+  the access is taken away, the contacts stay as they are, and the switches still remove them.
+- **Uploads** of calendar changes leave the address books out, so an event does not wait for them.
+- **App:** the sync settings, now "Calendars and contacts" in the settings menu, gain the access to the
+  contacts with a note on privacy, and per account the address books with a switch each.
 
 ## Tests in CI
 
@@ -309,7 +395,7 @@ What 3d-2 adds to the editor, on Android only (the CalDAV path keeps its fields)
 - `WaitingCallsTest` covers the native calls that may wait: during a sync with a server that does not
   answer, switching a calendar waits and other native calls do not, switches keep their order,
   removing the account stops the sync, signing in again works right after it, and every call is
-  answered exactly once.
+  answered exactly once. It also covers the calls for address books.
 - `NextcloudSyncTest` covers discovery (a task list is left out), the first download with an
   all-day event and a weekly event with a moved instance, a repeated sync without duplicates,
   changes and deletions on the server, an event deleted and made again on the server between two
@@ -323,6 +409,12 @@ What 3d-2 adds to the editor, on Android only (the CalDAV path keeps its fields)
   its dates kept and then deleted, and no write to a read-only calendar. For its editor: location,
   rule and reminder of a new series, one date with its own place and reminder, the series moved
   with that date into another calendar, and the series made a single event.
+- `ContactsSyncTest` covers the address books: discovery with the two that are off, the first download
+  with a photo and a group, a repeated sync without duplicates, a contact changed, deleted, and made
+  again on the server, a sync token the server rejects, changes made on the phone against the
+  read-only marks, favourites and ringtones, an address book renamed, switched off and on and removed on the server, a Sanctum
+  account removed with its address books, and that the calendars and the other contacts on the device
+  stay as they are.
 
 ## Living with DAVx5 during the switch
 
@@ -330,4 +422,7 @@ The calendars of a Sanctum account should no longer be synced by DAVx5 on the sa
 every event appears twice in the phone's calendar app. Sanctum cannot see what DAVx5 syncs, so it
 says this where it asks for calendar access and in the sync settings. Since 3d every account
 syncs without being switched on, so whoever used DAVx5 for the same accounts switches it off there
-when updating.
+when updating. Contacts are different: they stay off until they are allowed in the sync settings, where
+Sanctum says the same about DAVx5. Favourites and ringtones set with DAVx5's contacts carry over if
+Sanctum has synced the address book before it is switched off in DAVx5, as long as Android shows both as
+one person.

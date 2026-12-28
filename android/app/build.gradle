@@ -91,7 +91,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
-    // Native calendar sync (docs/native-sync.md)
+    // Native sync of calendars and contacts (docs/native-sync.md)
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
     implementation project(':synctools')
     implementation('com.github.bitfireAT:dav4jvm:5.0.0') {

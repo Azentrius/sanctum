@@ -3,7 +3,7 @@
 The mapping between iCalendar or vCard data and Android's calendar and contacts providers, taken
 from [DAVx5](https://github.com/bitfireAT/davx5-ose), where it lives as the module `synctools`
 (earlier the libraries ical4android and vcard4android). Sanctum's native sync uses it to store
-events in the Android calendar (see `docs/native-sync.md`).
+events in the Android calendar and contacts in the Android contacts (see `docs/native-sync.md`).
 
 - **Source:** `bitfireAT/davx5-ose`, commit `b583f734f865d014e0946f4fb6b8c958f68bfc8b`
   (2026-10-29), directory `synctools/`.

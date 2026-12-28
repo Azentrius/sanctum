@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.logging.Level
+import java.util.logging.Logger
 
 /** Ends a plugin call with a code the app acts on. */
 internal class PluginRejection(message: String, val code: String) : Exception(message)
@@ -19,7 +21,19 @@ internal class PluginRejection(message: String, val code: String) : Exception(me
  */
 internal object PluginWork {
 
+    private val logger = Logger.getLogger(javaClass.name)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Runs [block], for work no call waits for; an exception is only logged. */
+    fun start(dispatcher: CoroutineDispatcher = Dispatchers.IO, block: suspend () -> Unit) {
+        scope.launch(dispatcher) {
+            try {
+                block()
+            } catch (e: Exception) {
+                logger.log(Level.WARNING, "Background work failed (${e.javaClass.simpleName})")
+            }
+        }
+    }
 
     /**
      * Runs [block] and answers the call exactly once: with what it returns, with its

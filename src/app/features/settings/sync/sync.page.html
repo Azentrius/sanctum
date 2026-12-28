@@ -32,13 +32,42 @@
         [disabled]="busy()"
         (click)="grantPermission()"
         [appAriaLabel]="'NATIVE_SYNC.PERMISSION_GRANT' | translate"
-        appAiHint="Calendar sync: allow Sanctum to use the Android calendar"
+        appAiHint="Sync settings: allow Sanctum to use the Android calendar"
       >
         {{ 'NATIVE_SYNC.PERMISSION_GRANT' | translate }}
       </ion-button>
     </ion-item>
   </ion-list>
   }
+  <ion-list-header>
+    <ion-label role="heading" aria-level="2">{{ 'NATIVE_SYNC.CONTACTS.TITLE' | translate }}</ion-label>
+  </ion-list-header>
+  @if (state.contactsAccess !== 'granted') {
+  <ion-list>
+    <ion-item lines="none">
+      <ion-label class="ion-text-wrap">
+        {{ (hasAddressBooks(state) ? 'NATIVE_SYNC.CONTACTS.LOST' : 'NATIVE_SYNC.CONTACTS.HINT') | translate }}
+        @if (state.contactsAccess === 'settings') {
+        <p>{{ 'NATIVE_SYNC.CONTACTS.IN_SETTINGS' | translate }}</p>
+        }
+      </ion-label>
+      <ion-button
+        slot="end"
+        [disabled]="busy()"
+        (click)="grantContacts()"
+        [appAriaLabel]="'NATIVE_SYNC.CONTACTS.GRANT' | translate"
+        appAiHint="Sync settings: allow Sanctum to use the Android contacts"
+      >
+        {{ 'NATIVE_SYNC.PERMISSION_GRANT' | translate }}
+      </ion-button>
+    </ion-item>
+  </ion-list>
+  }
+  <div class="intro ion-padding-horizontal">
+    <p class="note">{{ 'NATIVE_SYNC.CONTACTS.PRIVACY' | translate }}</p>
+    <p class="note">{{ 'NATIVE_SYNC.CONTACTS.EDITING' | translate }}</p>
+    <p class="note">{{ 'NATIVE_SYNC.CONTACTS.DAVX5' | translate }}</p>
+  </div>
   @if (state.localNetworkBlocked) {
   <ion-list>
     <ion-item lines="none">
@@ -48,7 +77,7 @@
         [disabled]="busy()"
         (click)="grantLocalNetwork()"
         [appAriaLabel]="'NATIVE_SYNC.PERMISSION_GRANT' | translate"
-        appAiHint="Calendar sync: allow Sanctum to reach a server in the local network"
+        appAiHint="Sync settings: allow Sanctum to reach a server in the local network"
       >
         {{ 'NATIVE_SYNC.PERMISSION_GRANT' | translate }}
       </ion-button>
@@ -66,7 +95,7 @@
         [disabled]="busy()"
         (ionChange)="onIntervalChange($event)"
         [appAriaLabel]="'NATIVE_SYNC.INTERVAL' | translate"
-        appAiHint="Calendar sync: how often Sanctum syncs in the background"
+        appAiHint="Sync settings: how often Sanctum syncs in the background"
       >
         @for (minutes of intervals; track minutes) {
         <ion-select-option [value]="minutes">{{ intervalLabelKey(minutes) | translate }}</ion-select-option>
@@ -111,7 +140,21 @@
         [disabled]="busy()"
         (ionChange)="onCalendarToggle(account, calendar, $event)"
         [appAriaLabel]="calendar.name"
-        appAiHint="Calendar sync: sync this calendar or remove it from the device"
+        appAiHint="Sync settings: sync this calendar or remove it from the device"
+      ></ion-toggle>
+    </ion-item>
+    }
+    @for (book of account.addressBooks; track book.url) {
+    <ion-item>
+      <ion-icon slot="start" name="people-outline" class="book-icon" aria-hidden="true"></ion-icon>
+      <ion-label class="ion-text-wrap">{{ book.name }}</ion-label>
+      <ion-toggle
+        slot="end"
+        [checked]="book.syncEnabled"
+        [disabled]="busy()"
+        (ionChange)="onAddressBookToggle(account, book, $event)"
+        [appAriaLabel]="'NATIVE_SYNC.CONTACTS.ADDRESS_BOOK' | translate: { name: book.name }"
+        appAiHint="Sync settings: sync this address book or remove its contacts from the device"
       ></ion-toggle>
     </ion-item>
     }
@@ -123,7 +166,7 @@
         [disabled]="busy() || account.running"
         (click)="syncNow(account)"
         [appAriaLabel]="'NATIVE_SYNC.SYNC_NOW' | translate"
-        appAiHint="Calendar sync: sync this account now"
+        appAiHint="Sync settings: sync this account now"
       >
         {{ 'NATIVE_SYNC.SYNC_NOW' | translate }}
       </ion-button>

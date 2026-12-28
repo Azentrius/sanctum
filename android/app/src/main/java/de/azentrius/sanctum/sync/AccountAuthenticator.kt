@@ -13,7 +13,7 @@ import android.os.IBinder
 import de.azentrius.sanctum.MainActivity
 
 /**
- * The minimal authenticator Android needs for Sanctum's account type. Accounts are added and
+ * The minimal authenticator Android needs for Sanctum's account types. Accounts are added and
  * signed in inside Sanctum, so "Add account" in the Android settings only opens the app; there are
  * no auth tokens and no credentials handed out to other apps.
  */
@@ -63,9 +63,12 @@ class AccountAuthenticator(private val context: Context) : AbstractAccountAuthen
 }
 
 /** Binds [AccountAuthenticator] for the system. */
-class AuthenticatorService : Service() {
+open class AuthenticatorService : Service() {
     private val authenticator by lazy { AccountAuthenticator(this) }
 
     override fun onBind(intent: Intent?): IBinder? =
         if (intent?.action == AccountManager.ACTION_AUTHENTICATOR_INTENT) authenticator.iBinder else null
 }
+
+/** The same for the accounts of the address books ([AddressBookAccounts]): each type needs a service of its own. */
+class AddressBookAuthenticatorService : AuthenticatorService()

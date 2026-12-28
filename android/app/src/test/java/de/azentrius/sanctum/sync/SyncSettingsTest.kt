@@ -91,6 +91,15 @@ class SyncSettingsTest {
     }
 
     @Test
+    fun `remembers whether there was access to the contacts`() {
+        assertFalse(settings.contactsAccess)
+        settings.contactsAccess = true
+        assertTrue(settings.contactsAccess)
+        settings.contactsAccess = false
+        assertFalse(settings.contactsAccess)
+    }
+
+    @Test
     fun `reads outcomes of earlier versions, without conflicts`() {
         assertEquals(SyncOutcome(1, SyncOutcome.Code.OK, 3, 0), SyncOutcome.decode("v1|1|ok|3"))
     }

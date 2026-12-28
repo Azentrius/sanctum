@@ -11,6 +11,7 @@
         <exclude domain="sharedpref" path="sanctum_sync_credentials.xml" />
         <exclude domain="sharedpref" path="sanctum_cert_pins.xml" />
         <exclude domain="sharedpref" path="sanctum_sync_settings.xml" />
+        <exclude domain="sharedpref" path="sanctum_address_books.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="CapacitorStorage.xml" />
@@ -22,5 +23,6 @@
         <exclude domain="sharedpref" path="sanctum_sync_credentials.xml" />
         <exclude domain="sharedpref" path="sanctum_cert_pins.xml" />
         <exclude domain="sharedpref" path="sanctum_sync_settings.xml" />
+        <exclude domain="sharedpref" path="sanctum_address_books.xml" />
     </device-transfer>
 </data-extraction-rules>

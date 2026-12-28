@@ -13,6 +13,7 @@ import {
 } from '../../../core/native-sync/native-calendar-sync.service';
 import {
   NativeSyncAccountState,
+  NativeSyncAddressBook,
   NativeSyncCalendar,
   NativeSyncOverview,
 } from '../../../core/native-sync/sanctum-sync.plugin';
@@ -25,8 +26,9 @@ const FOLLOW_UP_MS = 30_000;
 const REFRESH_MS = 2_000;
 
 /**
- * Calendar sync on Android: which accounts and calendars Sanctum puts into the Android calendar,
- * how often, and how the last sync went. Shown in the settings of the Android app only.
+ * The sync on Android: which calendars and address books Sanctum puts into the Android calendar and
+ * contacts, how often, and how the last sync went. Shown in the settings of the Android app only.
+ * This is the only place that asks for access to the contacts.
  */
 @Component({
   selector: 'app-sync-settings',
@@ -69,6 +71,11 @@ export class SyncPage implements OnDestroy {
     this.stopRefreshing();
   }
 
+  /** Address books show up once Sanctum had access to the contacts, also when it lost that again. */
+  hasAddressBooks(state: NativeSyncOverview): boolean {
+    return state.accounts.some((account) => account.addressBooks.length > 0);
+  }
+
   statusKey(account: NativeSyncAccountState): string {
     return syncStatusKey(account);
   }
@@ -87,6 +94,14 @@ export class SyncPage implements OnDestroy {
     await this.run(async () => {
       if (!(await this.sync.ensurePermission())) {
         await this.showToast('NATIVE_SYNC.PERMISSION_DENIED');
+      }
+    });
+  }
+
+  async grantContacts(): Promise<void> {
+    await this.run(async () => {
+      if (!(await this.sync.requestContactsAccess())) {
+        await this.showToast('NATIVE_SYNC.CONTACTS.DENIED');
       }
     });
   }
@@ -118,8 +133,36 @@ export class SyncPage implements OnDestroy {
     }
     await this.run(
       async () => {
-        const switched = await this.allowingDiscard((discardChanges) =>
-          this.sync.setCalendarSync(account.accountId, calendar.id, enabled, discardChanges),
+        const switched = await this.allowingDiscard(
+          (discardChanges) =>
+            this.sync.setCalendarSync(account.accountId, calendar.id, enabled, discardChanges),
+          'NATIVE_SYNC.PENDING_TITLE',
+          'NATIVE_SYNC.PENDING_BODY',
+        );
+        if (!switched) {
+          this.setToggle(event, !enabled);
+        }
+      },
+      () => this.setToggle(event, !enabled),
+    );
+  }
+
+  async onAddressBookToggle(
+    account: NativeSyncAccountState,
+    book: NativeSyncAddressBook,
+    event: CustomEvent,
+  ): Promise<void> {
+    const enabled = event.detail.checked as boolean;
+    if (enabled === book.syncEnabled) {
+      return;
+    }
+    await this.run(
+      async () => {
+        const switched = await this.allowingDiscard(
+          (discardChanges) =>
+            this.sync.setAddressBookSync(account.accountId, book.url, enabled, discardChanges),
+          'NATIVE_SYNC.CONTACTS.ONLY_HERE_TITLE',
+          'NATIVE_SYNC.CONTACTS.ONLY_HERE_BODY',
         );
         if (!switched) {
           this.setToggle(event, !enabled);
@@ -134,12 +177,13 @@ export class SyncPage implements OnDestroy {
   }
 
   /**
-   * Runs a switch. When the native side refuses to switch off because changes on this phone are
-   * not uploaded yet, asks whether to drop them and, if so, switches off anyway. False when the
-   * user keeps them.
+   * Runs a switch. When the native side refuses to switch off because something is only on this
+   * phone, asks whether to drop it and, if so, switches off anyway. False when the user keeps it.
    */
   private async allowingDiscard(
     change: (discardChanges: boolean) => Promise<unknown>,
+    titleKey: string,
+    bodyKey: string,
   ): Promise<boolean> {
     try {
       await change(false);
@@ -149,17 +193,17 @@ export class SyncPage implements OnDestroy {
         throw error;
       }
     }
-    if (!(await this.confirmDiscard())) {
+    if (!(await this.confirmDiscard(titleKey, bodyKey))) {
       return false;
     }
     await change(true);
     return true;
   }
 
-  private async confirmDiscard(): Promise<boolean> {
+  private async confirmDiscard(titleKey: string, bodyKey: string): Promise<boolean> {
     const alert = await this.alertCtrl.create({
-      header: this.translate.instant('NATIVE_SYNC.PENDING_TITLE'),
-      message: this.translate.instant('NATIVE_SYNC.PENDING_BODY'),
+      header: this.translate.instant(titleKey),
+      message: this.translate.instant(bodyKey),
       buttons: [
         { text: this.translate.instant('APP.CANCEL'), role: 'cancel' },
         { text: this.translate.instant('NATIVE_SYNC.PENDING_DISCARD'), role: 'destructive' },

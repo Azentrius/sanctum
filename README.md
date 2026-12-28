@@ -1,9 +1,10 @@
 # Sanctum
 
 Nextcloud on Android in one app, for several accounts at once. Sanctum starts with the calendar and
-the tasks: a calendar view of all accounts, a sync of their calendars with the Android calendar that
-runs in the background, so that a separate sync app such as DAVx5 is no longer needed, and the task
-lists of all accounts. Contacts, files, Talk and notes follow once these work well.
+the tasks: a calendar view of all accounts, a sync of their calendars and address books with Android
+that runs in the background, so that a separate sync app such as DAVx5 is no longer needed, and the
+task lists of all accounts. Files, Talk, notes and screens for the contacts follow once these work
+well.
 
 Sanctum is built with Ionic 9, Angular 21 and Capacitor 9; the Android parts are native. It is in
 its 0.x line: usable, but changing quickly. What comes next is in the [roadmap](ROADMAP.md), what
@@ -21,6 +22,8 @@ changed in the [changelog](CHANGELOG.md).
   synced in the background, so every calendar app on the phone shows and changes them, also
   offline. Changes are written with `If-Match`, so a newer version on the server is never
   overwritten; a conflict keeps both versions. How it works: [docs/native-sync.md](docs/native-sync.md).
+- **Contacts on Android:** the address books of all accounts in the Android contacts, with photos and
+  groups, once you allow it. For now they only come from the server and are read-only on the phone.
 - **Tasks:** the task lists of all accounts in one list, with subtasks, due dates, priorities and
   completion; tasks can be created, edited and deleted and are synced with Nextcloud (CalDAV VTODO)
   while the app is open.

@@ -34,6 +34,20 @@ export interface NativeSyncCalendar {
   readOnly: boolean;
 }
 
+/** An address book of an account; its contacts are in the Android contacts while it syncs. */
+export interface NativeSyncAddressBook {
+  /** The address book's URL on the server; this identifies it. */
+  url: string;
+  name: string;
+  syncEnabled: boolean;
+}
+
+/**
+ * Access to the Android contacts: granted, or how the user can grant it, in a dialog or in the
+ * Android settings (since Android 17 QPR2).
+ */
+export type NativeContactsAccess = 'granted' | 'ask' | 'settings';
+
 export interface NativeSyncAccountState {
   accountId: string;
   name: string;
@@ -41,12 +55,15 @@ export interface NativeSyncAccountState {
   lastSync?: {
     finishedAt: number;
     result: NativeSyncResult;
+    /** Events and contacts added, changed or removed. */
     changes: number;
     /** Events changed here and on the server at once; the device's version became a copy. */
     conflicts?: number;
   };
   /** Empty while calendar access is not granted or before the first sync. */
   calendars: NativeSyncCalendar[];
+  /** Empty before the first sync with access to the contacts. */
+  addressBooks: NativeSyncAddressBook[];
 }
 
 export interface NativeSyncOverview {
@@ -54,6 +71,7 @@ export interface NativeSyncOverview {
   intervalMinutes: number;
   /** Whether the app may read and write the Android calendar. */
   permission: boolean;
+  contactsAccess: NativeContactsAccess;
   /** The last sync of an account failed because Sanctum may not use the local network (Android 17). */
   localNetworkBlocked: boolean;
   accounts: NativeSyncAccountState[];
@@ -119,8 +137,8 @@ export type DeviceEventScope = 'single' | 'all';
 
 /**
  * Bridge to the native sync on Android (`SanctumSyncPlugin.kt`). The app registers each account
- * with its app password and removes it again; no method returns a password. It also switches the
- * calendar sync per account and per calendar, sets the interval and asks for a sync now.
+ * with its app password and removes it again; no method returns a password. It also switches single
+ * calendars and address books, sets the interval and asks for a sync now.
  *
  * Every account syncs. Sanctum's own calendar reads and writes the events in the Android calendar
  * through `listCalendars`, `listEvents` and the event methods; writes to a read-only calendar fail
@@ -131,8 +149,13 @@ export type DeviceEventScope = 'single' | 'all';
  * device and are not uploaded yet, it fails with the code `PENDING_CHANGES`, unless
  * `discardChanges` is set.
  *
- * `setCalendarSync` waits for a running sync of the account, `removeAccount` stops it. Meanwhile other
- * calls go on; these two and `registerAccount` take effect in the order they were made.
+ * Contacts stay off until `requestContactsAccess` got access to them; then the address books sync
+ * from the server to the device. Switching one off removes its contacts from the device. When an app
+ * added contacts there, which are nowhere else, it fails with `PENDING_CHANGES` like a calendar.
+ *
+ * `setCalendarSync` and `setAddressBookSync` wait for a running sync of the account, `removeAccount`
+ * stops it. Meanwhile other calls go on; these three and `registerAccount` take effect in the order
+ * they were made.
  */
 export interface SanctumSyncPlugin {
   getAvailability(): Promise<{ available: boolean; version: number }>;
@@ -154,9 +177,18 @@ export interface SanctumSyncPlugin {
     enabled: boolean;
     discardChanges?: boolean;
   }): Promise<void>;
+  /** Granted just now: every account syncs. */
+  requestContactsAccess(): Promise<{ granted: boolean }>;
+  setAddressBookSync(options: {
+    accountId: string;
+    url: string;
+    enabled: boolean;
+    discardChanges?: boolean;
+  }): Promise<void>;
   setSyncInterval(options: { minutes: number }): Promise<void>;
   syncNow(options: { accountId: string }): Promise<void>;
-  syncAll(): Promise<void>;
+  /** `allowed` right after the user gave access: then a sync follows even when one is running. */
+  syncAll(options?: { allowed?: boolean }): Promise<void>;
 
   listCalendars(): Promise<{ calendars: DeviceCalendar[] }>;
   listEvents(options: { from: number; to: number }): Promise<{ events: DeviceEvent[] }>;

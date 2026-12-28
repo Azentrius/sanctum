@@ -13,8 +13,8 @@ export function isPendingChangesError(error: unknown): boolean {
 }
 
 /**
- * The calendar sync settings on Android: which accounts and calendars sync into the Android
- * calendar, how often, and calendar access. Thin over the native plugin; errors reach the caller.
+ * The sync settings on Android: which calendars and address books sync into the Android calendar and
+ * contacts, how often, and the access to both. Thin over the native plugin; errors reach the caller.
  */
 @Injectable({ providedIn: 'root' })
 export class NativeCalendarSyncService {
@@ -46,7 +46,7 @@ export class NativeCalendarSyncService {
     if (requested.calendar !== 'granted') {
       return false;
     }
-    await SanctumSync.syncAll();
+    await SanctumSync.syncAll({ allowed: true });
     return true;
   }
 
@@ -63,6 +63,34 @@ export class NativeCalendarSyncService {
     return SanctumSync.setCalendarSync({
       accountId,
       calendarId,
+      enabled,
+      ...(discardChanges ? { discardChanges } : {}),
+    });
+  }
+
+  /**
+   * Asks for access to the contacts, in a dialog or in the Android settings; true when it is
+   * granted. The native side then starts the sync of every account.
+   */
+  async requestContactsAccess(): Promise<boolean> {
+    const { granted } = await SanctumSync.requestContactsAccess();
+    return granted;
+  }
+
+  /**
+   * Switches one address book; switching off removes its contacts from the device. That fails while
+   * contacts of another app are only there (see {@link isPendingChangesError}), unless
+   * `discardChanges` is true.
+   */
+  setAddressBookSync(
+    accountId: string,
+    url: string,
+    enabled: boolean,
+    discardChanges = false,
+  ): Promise<void> {
+    return SanctumSync.setAddressBookSync({
+      accountId,
+      url,
       enabled,
       ...(discardChanges ? { discardChanges } : {}),
     });

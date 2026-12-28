@@ -56,9 +56,12 @@
     <p>{{ 'TASKS.EMPTY_HINT' | translate }}</p>
   </div>
   } @else {
+  <!-- No recycled rows: Ionic marks the control used last to focus it on the way back, and the mark
+       would turn up on another task -->
   <app-sanctum-virtual-list
     [items]="rows"
     [itemSize]="72"
+    [templateCacheSize]="0"
     [trackBy]="trackByRow"
     viewportClass="tasks-viewport"
     height="calc(100% - 120px)"

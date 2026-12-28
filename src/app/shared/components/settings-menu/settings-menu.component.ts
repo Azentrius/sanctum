@@ -28,10 +28,6 @@ import { isSettingsMenuAvailable } from './settings-menu.helpers';
   imports: [IonicModule, TranslatePipe, RouterModule, AriaLabelDirective],
 })
 export class SettingsMenuComponent {
-  /** Ionic would focus the menu as a whole, which has nothing to say to a screen reader. */
-  readonly menuTitle = viewChild.required('menuTitle', { read: ElementRef });
-  readonly focusTitle = focusTitle;
-
   readonly appVersion = environment.appVersion;
   readonly buildDate = environment.buildDate;
 
@@ -50,6 +46,9 @@ export class SettingsMenuComponent {
     { initialValue: false },
   );
 
+  private readonly menuTitle = viewChild.required<string, ElementRef<HTMLElement>>('menuTitle', {
+    read: ElementRef,
+  });
   private readonly biometric = inject(BiometricService);
   private readonly privacyScreen = inject(PrivacyScreenService);
 
@@ -68,6 +67,11 @@ export class SettingsMenuComponent {
   /** The name of an entry with the value next to it, which a label of its own would hide. */
   withStatus(label: string, status: string): string {
     return this.securityStatusLoading ? label : `${label}, ${status}`;
+  }
+
+  /** Ionic would focus the menu as a whole, which has nothing to say to a screen reader. */
+  startOnTitle(): void {
+    focusTitle(this.menuTitle().nativeElement);
   }
 
   /** Runs whenever the menu opens. */

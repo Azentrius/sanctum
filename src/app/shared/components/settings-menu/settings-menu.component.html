@@ -6,7 +6,7 @@
   [disabled]="!available()"
   [appAriaLabel]="'SETTINGS.TITLE' | translate"
   (ionWillOpen)="loadSecurityStatus()"
-  (ionDidOpen)="focusTitle(menuTitle().nativeElement)"
+  (ionDidOpen)="startOnTitle()"
 >
   <ion-header>
     <ion-toolbar>

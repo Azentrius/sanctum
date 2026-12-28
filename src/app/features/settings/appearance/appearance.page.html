@@ -15,7 +15,7 @@
 
 <ion-content>
   <ion-list>
-    <ion-item button (click)="selectTheme('system')" (keydown.enter)="selectTheme('system')" (keydown.space)="selectTheme('system'); $event.preventDefault()" [appAriaLabel]="'SETTINGS.THEME_SYSTEM' | translate" appAiHint="Follow the device light/dark mode setting">
+    <ion-item button (click)="selectTheme('system')" (keydown.enter)="selectTheme('system')" (keydown.space)="selectTheme('system'); $event.preventDefault()" [appAriaLabel]="optionName('SETTINGS.THEME_SYSTEM' | translate, theme.preference() === 'system')" appAiHint="Follow the device light/dark mode setting">
       <ion-label>
         <h2>{{ 'SETTINGS.THEME_SYSTEM' | translate }}</h2>
         <p>{{ 'SETTINGS.THEME_SYSTEM_HINT' | translate }}</p>
@@ -25,7 +25,7 @@
       }
     </ion-item>
 
-    <ion-item button (click)="selectTheme('light')" (keydown.enter)="selectTheme('light')" (keydown.space)="selectTheme('light'); $event.preventDefault()" [appAriaLabel]="'SETTINGS.THEME_LIGHT' | translate" appAiHint="Force light theme (Daylight)">
+    <ion-item button (click)="selectTheme('light')" (keydown.enter)="selectTheme('light')" (keydown.space)="selectTheme('light'); $event.preventDefault()" [appAriaLabel]="optionName('SETTINGS.THEME_LIGHT' | translate, theme.preference() === 'light')" appAiHint="Force light theme (Daylight)">
       <ion-label>
         <h2>{{ 'SETTINGS.THEME_LIGHT' | translate }}</h2>
       </ion-label>
@@ -34,7 +34,7 @@
       }
     </ion-item>
 
-    <ion-item button (click)="selectTheme('dark')" (keydown.enter)="selectTheme('dark')" (keydown.space)="selectTheme('dark'); $event.preventDefault()" [appAriaLabel]="'SETTINGS.THEME_DARK' | translate" appAiHint="Force dark theme (Midnight)">
+    <ion-item button (click)="selectTheme('dark')" (keydown.enter)="selectTheme('dark')" (keydown.space)="selectTheme('dark'); $event.preventDefault()" [appAriaLabel]="optionName('SETTINGS.THEME_DARK' | translate, theme.preference() === 'dark')" appAiHint="Force dark theme (Midnight)">
       <ion-label>
         <h2>{{ 'SETTINGS.THEME_DARK' | translate }}</h2>
       </ion-label>

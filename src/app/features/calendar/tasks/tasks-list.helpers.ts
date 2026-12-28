@@ -19,3 +19,18 @@ export function flattenTaskGroups(groups: TaskGroup[]): TaskRow[] {
   }
   return rows;
 }
+
+/**
+ * The task to go on with after `taskId` has left the list: the one that followed it, otherwise the one
+ * before it. Both have to be in the list still, which may be in a new order.
+ */
+export function neighbourTaskId(
+  before: TaskRow[],
+  taskId: string,
+  after: TaskRow[],
+): string | undefined {
+  const index = before.findIndex((row) => row.id === taskId);
+  const left = new Set(after.filter((row) => row.kind === 'task').map((row) => row.id));
+  const candidates = [...before.slice(index + 1), ...before.slice(0, Math.max(index, 0)).reverse()];
+  return candidates.find((row) => row.id !== taskId && left.has(row.id))?.id;
+}

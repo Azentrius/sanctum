@@ -122,6 +122,7 @@
     @if (details) {
     <ion-item lines="full">
       <ion-select
+        appTouchableSelect
         [label]="'EVENT.FIELD_REPEAT' | translate"
         formControlName="repeat"
         interface="action-sheet"
@@ -137,6 +138,7 @@
     @if (form.value.repeat !== 'none' && form.value.repeat !== 'custom') {
     <ion-item lines="full">
       <ion-select
+        appTouchableSelect
         [label]="'EVENT.FIELD_REPEAT_END' | translate"
         formControlName="repeatEnd"
         interface="popover"
@@ -205,6 +207,7 @@
     @if (addableReminders().length > 0) {
     <ion-item lines="full">
       <ion-select
+        appTouchableSelect
         [label]="'EVENT.REMINDER_ADD' | translate"
         [value]="null"
         interface="action-sheet"
@@ -229,6 +232,7 @@
         class="calendar-color-dot"
       ></div>
       <ion-select
+        appTouchableSelect
         label="{{ 'EVENT.FIELD_CALENDAR' | translate }}"
         formControlName="calendarId"
         interface="action-sheet"

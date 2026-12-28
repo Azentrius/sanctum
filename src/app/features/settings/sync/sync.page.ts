@@ -16,6 +16,7 @@ import {
   NativeSyncOverview,
 } from '../../../core/native-sync/sanctum-sync.plugin';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
+import { TouchableSelectDirective } from '../../../shared/directives/touchable-select.directive';
 import { conflictCount, intervalLabelKey, syncStatusKey } from './sync.helpers';
 
 /** How long the page keeps refreshing after the user started something, and how often. */
@@ -31,7 +32,7 @@ const REFRESH_MS = 2_000;
   templateUrl: './sync.page.html',
   styleUrls: ['./sync.page.scss'],
   standalone: true,
-  imports: [CommonModule, IonicModule, TranslatePipe, AriaLabelDirective],
+  imports: [CommonModule, IonicModule, TranslatePipe, AriaLabelDirective, TouchableSelectDirective],
 })
 export class SyncPage implements OnDestroy {
   private readonly sync = inject(NativeCalendarSyncService);

@@ -57,6 +57,12 @@ describe('texts Ionic brings along', () => {
 });
 
 describe('date fields', () => {
+  it('decide when the dialog opens whether the date can be removed, not while it closes', () => {
+    expect(
+      offenders('ion-datetime', (tag) => !/\[showClearButton\]="[^"]*form\./.test(tag)),
+    ).toEqual([]);
+  });
+
   it('do not switch between a date and a date with a time, which their button would not notice', () => {
     expect(offenders('ion-datetime', (tag) => !tag.includes('[presentation]='))).toEqual([]);
   });
@@ -74,6 +80,10 @@ describe('names and roles for screen readers', () => {
     expect(
       offenders('ion-datetime-button', (tag) => tag.includes('[appDatetimeButtonLabel]=')),
     ).toEqual([]);
+  });
+
+  it('can be found by touching a choice', () => {
+    expect(offenders('ion-select', (tag) => tag.includes('appTouchableSelect'))).toEqual([]);
   });
 
   it('say whether a calendar or list is shown', () => {

@@ -12,6 +12,7 @@ import {
 import { PrivacyScreenService } from '../../../core/privacy/privacy-screen.service';
 import { CrashReportingService } from '../../../core/observability/crash-reporting.service';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
+import { TouchableSelectDirective } from '../../../shared/directives/touchable-select.directive';
 import { environment } from '../../../../environments/environment';
 import {
   LOCK_TIMEOUT_OPTIONS,
@@ -23,7 +24,7 @@ import {
   templateUrl: './security.page.html',
   styleUrls: ['./security.page.scss'],
   standalone: true,
-  imports: [CommonModule, IonicModule, TranslatePipe, AriaLabelDirective],
+  imports: [CommonModule, IonicModule, TranslatePipe, AriaLabelDirective, TouchableSelectDirective],
 })
 export class SecurityPage implements OnInit {
   private readonly biometric = inject(BiometricService);

@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import {
   ThemePreference,
@@ -19,8 +19,14 @@ import { AriaLabelDirective } from '../../../shared/directives/aria-label.direct
 })
 export class AppearancePage {
   readonly theme = inject(ThemeService);
+  private readonly translate = inject(TranslateService);
 
   async selectTheme(pref: ThemePreference): Promise<void> {
     await this.theme.setPreference(pref);
+  }
+
+  /** The name of an option with whether it is the current one, which shows only as a check mark. */
+  optionName(name: string, chosen: boolean): string {
+    return chosen ? `${name}, ${this.translate.instant('DATETIME.SELECTED')}` : name;
   }
 }

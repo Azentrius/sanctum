@@ -53,6 +53,7 @@
       @for (phone of phones.controls; track $index) {
       <ion-item [formGroupName]="$index" lines="full">
         <ion-select
+          appTouchableSelect
           formControlName="type"
           interface="popover"
           slot="start"
@@ -87,6 +88,7 @@
       @for (email of emails.controls; track $index) {
       <ion-item [formGroupName]="$index" lines="full">
         <ion-select
+          appTouchableSelect
           formControlName="type"
           interface="popover"
           slot="start"
@@ -157,7 +159,12 @@
         <span slot="date-target">{{ 'DATETIME.NOT_SET' | translate }}</span>
         }
       </ion-datetime-button>
-      <ion-modal #birthdayModal [keepContentsMounted]="true" [appAriaLabel]="'CONTACT.BIRTHDAY' | translate">
+      <ion-modal
+        #birthdayModal
+        [keepContentsMounted]="true"
+        [appAriaLabel]="'CONTACT.BIRTHDAY' | translate"
+        (willPresent)="birthdayRemovable = !!form.value.birthday"
+      >
         <ng-template>
           <ion-datetime
             appDatetimeNames
@@ -165,7 +172,7 @@
             presentation="date"
             formControlName="birthday"
             [showDefaultButtons]="true"
-            [showClearButton]="!!form.value.birthday"
+            [showClearButton]="birthdayRemovable"
             [cancelText]="'APP.CANCEL' | translate"
             [clearText]="'DATETIME.REMOVE' | translate"
             [doneText]="'APP.OK' | translate"
@@ -190,6 +197,7 @@
     @if (activeAccounts.length > 1) {
     <ion-item lines="full">
       <ion-select
+        appTouchableSelect
         label="{{ 'CONTACT.ACCOUNT' | translate }}"
         labelPlacement="stacked"
         formControlName="accountId"
@@ -207,6 +215,7 @@
     }
     <ion-item lines="none">
       <ion-select
+        appTouchableSelect
         label="{{ 'CONTACT.ADDRESS_BOOK' | translate }}"
         labelPlacement="stacked"
         formControlName="addressBookId"

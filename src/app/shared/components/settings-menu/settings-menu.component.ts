@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular/lazy';
@@ -10,6 +10,7 @@ import { environment } from '../../../../environments/environment';
 import { BiometricService } from '../../../core/auth/biometric.service';
 import { NativeSyncAccountsService } from '../../../core/native-sync/native-sync-accounts.service';
 import { PrivacyScreenService } from '../../../core/privacy/privacy-screen.service';
+import { focusTitle } from '../../a11y/focus.util';
 import { AriaLabelDirective } from '../../directives/aria-label.directive';
 import { isSettingsMenuAvailable } from './settings-menu.helpers';
 
@@ -27,6 +28,10 @@ import { isSettingsMenuAvailable } from './settings-menu.helpers';
   imports: [IonicModule, TranslatePipe, RouterModule, AriaLabelDirective],
 })
 export class SettingsMenuComponent {
+  /** Ionic would focus the menu as a whole, which has nothing to say to a screen reader. */
+  readonly menuTitle = viewChild.required('menuTitle', { read: ElementRef });
+  readonly focusTitle = focusTitle;
+
   readonly appVersion = environment.appVersion;
   readonly buildDate = environment.buildDate;
 

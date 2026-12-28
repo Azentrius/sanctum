@@ -199,11 +199,16 @@ async function within(ms, promise) {
 
 /** Runs in the page: whether the change of page and every animation that ends is over. */
 function isStill() {
+  // The components of Ionic animate inside their shadow roots, which `document` leaves out
+  const animations = (root) => [
+    ...root.getAnimations(),
+    ...[...root.querySelectorAll('*')].flatMap(({ shadowRoot }) => (shadowRoot ? animations(shadowRoot) : [])),
+  ];
   return (
     !document.querySelector('.ion-page-invisible') &&
-    document
-      .getAnimations()
-      .every(({ playState, effect }) => playState !== 'running' || effect?.getComputedTiming().iterations === Infinity)
+    animations(document).every(
+      ({ playState, effect }) => playState !== 'running' || effect?.getComputedTiming().iterations === Infinity,
+    )
   );
 }
 

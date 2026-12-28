@@ -17,6 +17,9 @@
 - On phones with Android 17, Sanctum asks for access when your Nextcloud is in your home network.
   Android keeps apps out of the local network otherwise, and its question speaks of nearby devices.
   Without the access, the calendar sync says why it stops, and its settings offer to allow it.
+- A server that does not answer no longer holds up the whole app. Everything that needs the phone, such
+  as opening the calendar or saving a setting, waited up to 30 seconds for it, and so did the tasks
+  of other accounts.
 - The round button and the end of long pages no longer lie under the navigation bar of the phone.
 - The app passwords move to a new store on the first start. Going back to 0.9.0 after that needs a
   new sign-in.

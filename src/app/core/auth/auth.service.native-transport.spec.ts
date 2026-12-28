@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Regression coverage for the native login transport: the CertPin plugin
 // returns the response body as a RAW STRING regardless of responseType:'json'
-// (see android .../CertPinPlugin.java). postNative/pollNative must run it
+// (see android .../PluginHttp.kt). postNative/pollNative must run it
 // through normalizeNativeHttpBody: otherwise startLogin sees a string instead
 // of the parsed login-flow payload and throws "ungültige Antwort vom Server".
 //

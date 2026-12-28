@@ -28,8 +28,6 @@ const texts = Object.fromEntries(
 export class App {
   /** What must not happen: errors, and requests to anything but the web build. */
   problems = [];
-  /** Messages of the plugins that do not work in this test: the app may log those. */
-  expected = [];
 
   constructor(page, lang, testInfo) {
     this.page = page;
@@ -37,7 +35,7 @@ export class App {
     this.testInfo = testInfo;
     page.on('pageerror', (error) => this.problems.push(`uncaught error: ${error.message}`));
     page.on('console', (message) => {
-      if (message.type() === 'error' && !this.expected.some((text) => message.text().includes(text))) {
+      if (message.type() === 'error') {
         this.problems.push(`console error: ${message.text()}`);
       }
     });
@@ -56,7 +54,6 @@ export class App {
   async open(change = () => {}) {
     const data = sampleData(this.lang);
     change(data);
-    this.expected = Object.values(data.broken);
     await this.page.clock.setFixedTime(NOW);
     await this.page.addInitScript(phone, data);
     await this.step('open the app', async () => {

@@ -111,9 +111,10 @@ export function phone({ preferences, secrets, cache, calendars, events, overview
       })),
     })),
     nativePromise: async (plugin, method, options) => {
-      window.nativeCalls.push({ call: `${plugin}.${method}`, options });
-      if (broken[plugin]) {
-        throw new Error(broken[plugin]);
+      const call = `${plugin}.${method}`;
+      window.nativeCalls.push({ call, options });
+      if (broken[call]) {
+        throw new Error(broken[call]);
       }
       return structuredClone(plugins[plugin][method](options) ?? {});
     },

@@ -12,7 +12,7 @@ export default defineConfig({
   globalTeardown: './e2e/accessibility-report.mjs',
   outputDir: 'test-results',
   fullyParallel: true,
-  workers: 2,
+  workers: 4,
   forbidOnly: true,
   timeout: 60_000,
   globalTimeout: 8 * 60_000,

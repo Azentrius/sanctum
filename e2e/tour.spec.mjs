@@ -22,14 +22,15 @@ test('app lock', async ({ app, page }) => {
   await app.look('app-lock');
 });
 
-for (const [name, plugin, message] of [
-  ['storage-unavailable', 'CapacitorSQLite', 'The database does not open'],
-  ['secure-state-recovery', 'SecureStorage', 'key invalidated'],
-  ['cert-pin-mismatch', 'DavHttp', 'Certificate pin mismatch'],
+for (const [name, call, message] of [
+  ['storage-unavailable', 'CapacitorSQLite.open', 'The database does not open'],
+  // Only writing fails. When reading fails too, the app still ends up on the sign-in page.
+  ['secure-state-recovery', 'SecureStorage.internalSetItem', 'Key invalidated'],
+  ['cert-pin-mismatch', 'DavHttp.request', 'Certificate pin mismatch'],
 ]) {
   test(`error page ${name}`, async ({ app, page }) => {
     await app.open(({ broken, cache }) => {
-      broken[plugin] = message;
+      broken[call] = message;
       // As if the tasks were never synced, so the app asks the server when it starts
       delete cache['db:sync:tasks:acc-1'];
     });

@@ -141,7 +141,7 @@ export function sampleData(lang) {
       'cache:schemaVersion': '2',
       [`account:displayNameRefreshed:${ACCOUNT}`]: NOW.toISOString(),
     },
-    secrets: { [`cred:appPassword:${ACCOUNT}`]: 'made-up' },
+    secrets: { [`cred:appPassword:${ACCOUNT}`]: 'made-up', 'cred:dbPassphrase': 'made-up' },
     cache: {
       [`db:calendars:${ACCOUNT}`]: lists,
       [`db:tasks:${ACCOUNT}`]: tasks,
@@ -151,7 +151,7 @@ export function sampleData(lang) {
     calendars,
     events,
     overview,
-    /** Plugins that do not work, with the message of the error. */
+    /** Native calls that fail, such as `DavHttp.request`, with the message of the error. */
     broken: {},
   };
 }

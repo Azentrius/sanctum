@@ -5,6 +5,7 @@ import enLocale from '@fullcalendar/core/locales/en-gb';
 
 import type { AccountCalendar, CalendarEvent } from '../../core/accounts/account.model';
 import type { SyncStatus } from '../../core/caldav/sync.service';
+import type { Speech } from './calendar-names.helpers';
 import {
   getBufferedRangeEnd,
   getBufferedRangeStart,
@@ -37,6 +38,11 @@ const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...overrides,
 });
 
+const speech = (locale: string): Speech => ({
+  locale,
+  translate: (key) => `${locale} ${key}`,
+});
+
 describe('getBufferedRangeStart/End', () => {
   it('extends the range by one month on each side', () => {
     const anchor = new Date('2024-06-15T12:00:00Z');
@@ -52,7 +58,7 @@ describe('mapEventsToFullCalendar', () => {
     const mapped = mapEventsToFullCalendar(
       [event(), event({ title: '', calendarId: 'missing' })],
       [cal()],
-      '(No title)',
+      speech('en-GB'),
     );
     expect(mapped[0]).toMatchObject({
       id: 'evt-1',
@@ -60,8 +66,17 @@ describe('mapEventsToFullCalendar', () => {
       backgroundColor: '#ff5500',
       allDay: false,
     });
-    expect(mapped[1].title).toBe('(No title)');
+    expect(mapped[1].title).toBe('en-GB EVENT.NO_TITLE');
     expect(mapped[1].backgroundColor).toBe('#0082c9');
+  });
+
+  it('gives events other data in another language, or they would keep their old names', () => {
+    const spoken = (locale: string) =>
+      mapEventsToFullCalendar([event()], [cal()], speech(locale))[0].extendedProps?.['spokenName'];
+
+    expect(spoken('en-GB')).toContain('Standup');
+    expect(spoken('en-GB')).toContain('en-GB CALENDAR.EVENT_IN');
+    expect(spoken('de-DE')).not.toBe(spoken('en-GB'));
   });
 });
 

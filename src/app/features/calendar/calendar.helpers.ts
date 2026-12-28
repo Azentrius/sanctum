@@ -6,6 +6,7 @@ import type { LocaleInput } from '@fullcalendar/core';
 
 import { AccountCalendar, CalendarEvent } from '../../core/accounts/account.model';
 import { SyncStatus } from '../../core/caldav/sync.service';
+import { Speech, eventName } from './calendar-names.helpers';
 
 export function getBufferedRangeStart(date: Date): Date {
   const start = new Date(date);
@@ -22,13 +23,14 @@ export function getBufferedRangeEnd(date: Date): Date {
 export function mapEventsToFullCalendar(
   events: CalendarEvent[],
   calendars: AccountCalendar[],
-  noTitleLabel: string,
+  speech: Speech,
 ): EventInput[] {
   return events.map((event) => {
     const calendar = calendars.find((item) => item.id === event.calendarId);
+    const title = event.title || speech.translate('EVENT.NO_TITLE');
     return {
       id: event.id,
-      title: event.title || noTitleLabel,
+      title,
       start: event.start.toISOString(),
       end: event.end?.toISOString(),
       allDay: event.allDay,
@@ -36,7 +38,8 @@ export function mapEventsToFullCalendar(
       borderColor: calendar?.color ?? '#0082c9',
       extendedProps: {
         calendarId: event.calendarId,
-        calendarName: calendar?.displayName,
+        // Part of the data, so that a new app language renders the events again
+        spokenName: eventName({ ...event, title }, calendar?.displayName, speech),
         description: event.description,
       },
     };

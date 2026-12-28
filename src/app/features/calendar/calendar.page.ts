@@ -34,7 +34,7 @@ import { ConnectivityService } from '../../core/connectivity/connectivity.servic
 import { TranslationService } from '../../core/i18n/translation.service';
 import { APP_MODULES } from '../../core/modules/app-modules';
 import { OfflineReadFacade } from '../../core/connectivity/offline-read.facade';
-import { Speech, chipName, dayName, eventName } from './calendar-names.helpers';
+import { Speech, chipName, dayName } from './calendar-names.helpers';
 import {
   getBufferedRangeEnd,
   getBufferedRangeStart,
@@ -166,7 +166,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
       .pipe(takeUntil(this.destroy$))
       .subscribe(({ lang }) => {
         this.applyFullCalendarLocale(lang);
-        // The names of the events are in the old language
+        // Their names for screen readers are in the old language
         void this.reloadEvents();
       });
 
@@ -290,7 +290,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
       const fcEvents = mapEventsToFullCalendar(
         rawEvents,
         this.calendars,
-        this.translate.instant('EVENT.NO_TITLE'),
+        this.speech,
       );
 
       this.calendarOptions = {
@@ -392,7 +392,7 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
       return;
     }
     el.setAttribute('role', 'button');
-    el.setAttribute('aria-label', eventName(event, event.extendedProps['calendarName'], this.speech));
+    el.setAttribute('aria-label', event.extendedProps['spokenName']);
   }
 
   /** The number of a day in the month, with the whole date for screen readers on top. */

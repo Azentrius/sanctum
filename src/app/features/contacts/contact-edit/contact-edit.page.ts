@@ -17,6 +17,7 @@ import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-w
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
 import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
+import { TouchableSelectDirective } from '../../../shared/directives/touchable-select.directive';
 import { toLocalDateTimeString } from '../../../utils/timezone.util';
 
 const FIELD_TYPES = ['home', 'work', 'cell', 'main', 'other'];
@@ -34,9 +35,16 @@ const FIELD_TYPES = ['home', 'work', 'cell', 'main', 'other'];
     AriaLabelDirective,
     DatetimeButtonLabelDirective,
     DatetimeNamesDirective,
+    TouchableSelectDirective,
   ],
 })
 export class ContactEditPage implements OnInit, OnDestroy {
+  /**
+   * Whether the date dialog can remove the date. Set when it opens: a button that comes or goes while
+   * the dialog closes takes the place of the pressed one, and screen readers would say it.
+   */
+  birthdayRemovable = false;
+
   form!: FormGroup;
   isEdit = false;
   readonly fieldTypes = FIELD_TYPES;

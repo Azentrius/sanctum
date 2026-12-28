@@ -16,6 +16,7 @@ import { isNotesConflictError } from '../../../core/notes/notes-conflict.error';
 import { isOfflineWriteBlockedError } from '../../../core/connectivity/offline-write-blocked.error';
 import { MarkdownViewComponent } from '../../../shared/components/markdown-view/markdown-view.component';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
+import { TouchableSelectDirective } from '../../../shared/directives/touchable-select.directive';
 
 @Component({
   selector: 'app-note-edit',
@@ -29,6 +30,7 @@ import { AriaLabelDirective } from '../../../shared/directives/aria-label.direct
     TranslatePipe,
     MarkdownViewComponent,
     AriaLabelDirective,
+    TouchableSelectDirective,
   ],
 })
 export class NoteEditPage implements OnInit, OnDestroy {

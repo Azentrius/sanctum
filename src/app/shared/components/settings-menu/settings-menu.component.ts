@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular/lazy';
@@ -10,6 +10,7 @@ import { environment } from '../../../../environments/environment';
 import { BiometricService } from '../../../core/auth/biometric.service';
 import { NativeSyncAccountsService } from '../../../core/native-sync/native-sync-accounts.service';
 import { PrivacyScreenService } from '../../../core/privacy/privacy-screen.service';
+import { focusTitle } from '../../a11y/focus.util';
 import { AriaLabelDirective } from '../../directives/aria-label.directive';
 import { isSettingsMenuAvailable } from './settings-menu.helpers';
 
@@ -45,6 +46,9 @@ export class SettingsMenuComponent {
     { initialValue: false },
   );
 
+  private readonly menuTitle = viewChild.required<string, ElementRef<HTMLElement>>('menuTitle', {
+    read: ElementRef,
+  });
   private readonly biometric = inject(BiometricService);
   private readonly privacyScreen = inject(PrivacyScreenService);
 
@@ -65,11 +69,31 @@ export class SettingsMenuComponent {
     return this.securityStatusLoading ? label : `${label}, ${status}`;
   }
 
-  /** Runs whenever the menu opens. */
-  async loadSecurityStatus(): Promise<void> {
+  /**
+   * On Android, Ionic hides both the page and the menu from screen readers while the menu slides in.
+   * With nothing left to stand on, TalkBack stops on an element without a name. So the page stays
+   * until the menu is there.
+   */
+  onWillOpen(): void {
+    pageBehind()?.removeAttribute('aria-hidden');
+    void this.loadSecurityStatus();
+  }
+
+  /** Ionic would focus the menu as a whole, which has nothing to say to a screen reader. */
+  onDidOpen(): void {
+    focusTitle(this.menuTitle().nativeElement);
+    pageBehind()?.setAttribute('aria-hidden', 'true');
+  }
+
+  private async loadSecurityStatus(): Promise<void> {
     this.securityStatusLoading = true;
     this.appLockEnabled = await this.biometric.isAppLockEnabled();
     this.preventScreenshotsEnabled = await this.privacyScreen.isPreventScreenshotsEnabled();
     this.securityStatusLoading = false;
   }
+}
+
+/** The `contentId` of the menu. Ionic shows it to screen readers again when the menu closes. */
+function pageBehind(): HTMLElement | null {
+  return document.getElementById('main-content');
 }

@@ -21,6 +21,7 @@ import { TranslationService } from '../../../core/i18n/translation.service';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
 import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
+import { TouchableSelectDirective } from '../../../shared/directives/touchable-select.directive';
 import { toLocalDateTimeString } from '../../../utils/timezone.util';
 import { dueOn } from './task-edit.helpers';
 
@@ -37,6 +38,7 @@ import { dueOn } from './task-edit.helpers';
     AriaLabelDirective,
     DatetimeButtonLabelDirective,
     DatetimeNamesDirective,
+    TouchableSelectDirective,
   ],
 })
 export class TaskEditPage implements OnInit {
@@ -49,6 +51,12 @@ export class TaskEditPage implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly toastController = inject(ToastController);
   private readonly connectivity = inject(ConnectivityService);
+
+  /**
+   * Whether the date dialog can remove the date. Set when it opens: a button that comes or goes while
+   * the dialog closes takes the place of the pressed one, and screen readers would say it.
+   */
+  dueRemovable = false;
 
   form!: FormGroup;
   isEdit = false;

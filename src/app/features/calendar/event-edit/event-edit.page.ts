@@ -17,6 +17,7 @@ import { toLocalDateTimeString } from '../../../utils/timezone.util';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
 import { DatetimeButtonLabelDirective } from '../../../shared/directives/datetime-button-label.directive';
 import { DatetimeNamesDirective } from '../../../shared/directives/datetime-names.directive';
+import { TouchableSelectDirective } from '../../../shared/directives/touchable-select.directive';
 import {
   allDayEnd,
   isSeriesOccurrence,
@@ -68,6 +69,7 @@ interface EventFormValue {
     AriaLabelDirective,
     DatetimeButtonLabelDirective,
     DatetimeNamesDirective,
+    TouchableSelectDirective,
   ],
 })export class EventEditPage implements OnInit {
   private readonly fb = inject(FormBuilder);

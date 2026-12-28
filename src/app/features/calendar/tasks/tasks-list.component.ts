@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonicModule, ToastController } from '@ionic/angular/lazy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -22,7 +22,8 @@ import { OfflineBannerComponent } from '../../../shared/components/offline-banne
 import { SanctumSpinnerComponent } from '../../../shared/components/sanctum-spinner/sanctum-spinner.component';
 import { SanctumVirtualListComponent } from '../../../shared/components/sanctum-virtual-list/sanctum-virtual-list.component';
 import { resolveOfflineBanner } from '../../../shared/offline/offline-banner.helpers';
-import { flattenTaskGroups, TaskRow } from './tasks-list.helpers';
+import { focusControl, focusTitle } from '../../../shared/a11y/focus.util';
+import { flattenTaskGroups, neighbourTaskId, TaskRow } from './tasks-list.helpers';
 
 export interface TaskGroup {
   list: AccountCalendar;
@@ -53,6 +54,7 @@ export class TasksListComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly connectivity = inject(ConnectivityService);
   private readonly offlineRead = inject(OfflineReadFacade);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   groups: TaskGroup[] = [];
   rows: TaskRow[] = [];
@@ -168,12 +170,37 @@ export class TasksListComponent implements OnInit, OnDestroy {
       return;
     }
     const previous = { ...task };
+    const rowsBefore = this.rows;
 
     try {
       await this.taskService.toggleComplete(task);
     } catch (error) {
       await this.taskService.updateTask(previous);
       await this.showToast(this.toggleCompleteErrorMessage(error), 'danger');
+      return;
+    }
+    // The list shows open tasks only
+    this.passFocusOn(task.id, event.target as HTMLElement, rowsBefore);
+    await this.showToast(this.translate.instant('TASKS.DONE', { title: task.title }), 'success');
+  }
+
+  /**
+   * A finished task leaves the list and takes the focus with it, and screen readers would start over at
+   * the top. So the focus goes on to the next task, unless the user has already left the checkbox.
+   */
+  private passFocusOn(taskId: string, checkbox: HTMLElement, rowsBefore: TaskRow[]): void {
+    const focused = document.activeElement;
+    if (focused !== checkbox && focused !== document.body) {
+      return;
+    }
+    const nextId = neighbourTaskId(rowsBefore, taskId, this.rows);
+    const next = Array.from(this.host.querySelectorAll<HTMLElement>('ion-checkbox')).find(
+      (candidate) => candidate.dataset['task'] === nextId,
+    );
+    if (next) {
+      focusControl(next);
+    } else {
+      focusTitle(this.host.closest('.ion-page')?.querySelector<HTMLElement>('ion-title'));
     }
   }
 

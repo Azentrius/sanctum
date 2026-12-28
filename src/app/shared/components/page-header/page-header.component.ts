@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { Component, Input, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { IonicModule, MenuController } from '@ionic/angular/lazy';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { APP_MODULES } from '../../../core/modules/app-modules';
 import { QuickSwitcherFacade } from '../../../core/search/quick-switcher.facade';
+import { focusControl } from '../../a11y/focus.util';
 import { AriaLabelDirective } from '../../directives/aria-label.directive';
 
 /**
@@ -40,7 +42,7 @@ import { AriaLabelDirective } from '../../directives/aria-label.directive';
           }
           <ion-button
             fill="clear"
-            (click)="openSettings()"
+            (click)="openSettings($event)"
             [appAriaLabel]="'SETTINGS.TITLE' | translate"
             appAiHint="Open the settings side menu"
           >
@@ -57,13 +59,27 @@ export class PageHeaderComponent {
   @Input() backHref?: string;
 
   private readonly menu = inject(MenuController);
+  private readonly router = inject(Router);
   private readonly quickSwitcher = inject(QuickSwitcherFacade);
 
   /** The search button, only while the search module is shown. */
   readonly searchShown = inject(APP_MODULES).search;
 
-  openSettings(): void {
-    void this.menu.open('settings-menu');
+  async openSettings(event: Event): Promise<void> {
+    const gear = event.currentTarget as HTMLElement;
+    const page = this.router.url;
+    const menu = await this.menu.get('settings-menu');
+    menu?.addEventListener(
+      'ionDidClose',
+      () => {
+        // An entry of the menu leads to a page of its own, which takes the focus itself
+        if (this.router.url === page && !this.router.currentNavigation()) {
+          focusControl(gear);
+        }
+      },
+      { once: true },
+    );
+    await this.menu.open('settings-menu');
   }
 
   openSearch(): void {

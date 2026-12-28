@@ -5,11 +5,12 @@
   side="end"
   [disabled]="!available()"
   [appAriaLabel]="'SETTINGS.TITLE' | translate"
-  (ionWillOpen)="loadSecurityStatus()"
+  (ionWillOpen)="onWillOpen()"
+  (ionDidOpen)="onDidOpen()"
 >
   <ion-header>
     <ion-toolbar>
-      <ion-title role="heading" aria-level="1">{{ 'SETTINGS.TITLE' | translate }}</ion-title>
+      <ion-title #menuTitle role="heading" aria-level="1">{{ 'SETTINGS.TITLE' | translate }}</ion-title>
       <ion-buttons slot="end">
         <ion-menu-toggle>
           <ion-button fill="clear" [appAriaLabel]="'APP.CLOSE' | translate">
@@ -113,10 +114,12 @@
           appAiHint="Settings menu: open security and app lock options"
         >
           <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
-          <ion-label>{{ 'SETTINGS.SECTION_SECURITY' | translate }}</ion-label>
-          @if (!securityStatusLoading) {
-          <ion-note slot="end" class="settings-active-value">{{ securityStatusKey | translate }}</ion-note>
-          }
+          <ion-label>
+            {{ 'SETTINGS.SECTION_SECURITY' | translate }}
+            <p>
+              @if (securityStatusLoading) { &nbsp; } @else { {{ securityStatusKey | translate }} }
+            </p>
+          </ion-label>
           <ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
         </ion-item>
         <ion-item
@@ -127,10 +130,12 @@
           appAiHint="Settings menu: open screenshot protection options"
         >
           <ion-icon slot="start" name="eye-off-outline"></ion-icon>
-          <ion-label>{{ 'settings.privacy.preventScreenshots' | translate }}</ion-label>
-          @if (!securityStatusLoading) {
-          <ion-note slot="end" class="settings-active-value">{{ privacyStatusKey | translate }}</ion-note>
-          }
+          <ion-label>
+            {{ 'settings.privacy.preventScreenshots' | translate }}
+            <p>
+              @if (securityStatusLoading) { &nbsp; } @else { {{ privacyStatusKey | translate }} }
+            </p>
+          </ion-label>
           <ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
         </ion-item>
       </ion-menu-toggle>

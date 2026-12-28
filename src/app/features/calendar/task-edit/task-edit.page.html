@@ -34,6 +34,7 @@
         class="list-color-dot"
       ></div>
       <ion-select
+        appTouchableSelect
         [label]="'TASK.FIELD_LIST' | translate"
         formControlName="listId"
         interface="action-sheet"
@@ -57,7 +58,12 @@
         <span slot="date-target">{{ 'DATETIME.NOT_SET' | translate }}</span>
         }
       </ion-datetime-button>
-      <ion-modal #dueModal [keepContentsMounted]="true" [appAriaLabel]="'TASK.FIELD_DUE' | translate">
+      <ion-modal
+        #dueModal
+        [keepContentsMounted]="true"
+        [appAriaLabel]="'TASK.FIELD_DUE' | translate"
+        (willPresent)="dueRemovable = !!form.value.due"
+      >
         <ng-template>
           <ion-datetime
             appDatetimeNames
@@ -67,7 +73,7 @@
             [locale]="datetimeLocale"
             [firstDayOfWeek]="1"
             [showDefaultButtons]="true"
-            [showClearButton]="!!form.value.due"
+            [showClearButton]="dueRemovable"
             [cancelText]="'APP.CANCEL' | translate"
             [clearText]="'DATETIME.REMOVE' | translate"
             [doneText]="'APP.OK' | translate"
@@ -88,6 +94,7 @@
 
     <ion-item lines="full">
       <ion-select
+        appTouchableSelect
         [label]="'TASK.FIELD_PRIORITY' | translate"
         formControlName="priority"
         interface="action-sheet"
@@ -107,6 +114,7 @@
 
     <ion-item lines="full">
       <ion-select
+        appTouchableSelect
         [label]="'TASK.FIELD_STATUS' | translate"
         formControlName="status"
         interface="action-sheet"

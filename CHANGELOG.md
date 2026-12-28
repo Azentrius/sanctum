@@ -11,6 +11,9 @@
 - A task without a due date can get one, and a due date can be removed again. The field had no button
   before. The day counts, without a time; a task that was due at a certain time keeps that time.
 - An all-day event shows only the day of its start, without a time next to it.
+- Ticking off a task shows a short message with its title, as the task leaves the list right away.
+- The settings menu shows the state of the app lock and of the screenshot protection below the entry.
+  Next to it, the entry was cut off.
 - With a screen reader such as TalkBack:
   - A task can be ticked off. Its checkbox and the button that opens it are two separate controls.
   - Events in the month, week and day view are one stop each, with title, day, time and calendar,
@@ -22,6 +25,11 @@
   - The button for a new event is called "New event", and the entries of the settings menu say
     whether the app lock is on.
   - The back button and the date and time pickers speak the language of the app.
+  - After a task is ticked off, the focus goes on to the next one instead of the top of the page.
+  - Choices such as list, priority or status are found by touching them, not only by swiping.
+  - The settings menu starts on its title, and closing it leads back to the settings button.
+  - The arrows above the calendar are plain buttons, and the language and appearance pages say which
+    option is chosen.
 
 ## 0.9.0 – 2026-12-28
 

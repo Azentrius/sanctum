@@ -76,6 +76,7 @@
       <ion-item [style.--padding-start.px]="16 + row.item.depth * 20">
         <ion-checkbox
           slot="start"
+          [attr.data-task]="row.id"
           [checked]="row.item.task.completed"
           [appAriaLabel]="row.item.task.title"
           (ionChange)="toggleComplete(row.item.task, $event)"

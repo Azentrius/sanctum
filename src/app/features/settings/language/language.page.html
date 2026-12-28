@@ -15,7 +15,7 @@
 
 <ion-content>
   <ion-list>
-    <ion-item button (click)="useSystemLanguage()" (keydown.enter)="useSystemLanguage()" (keydown.space)="useSystemLanguage(); $event.preventDefault()" [appAriaLabel]="'SETTINGS.LANGUAGE_SYSTEM' | translate" appAiHint="Use the device system language for the app">
+    <ion-item button (click)="useSystemLanguage()" (keydown.enter)="useSystemLanguage()" (keydown.space)="useSystemLanguage(); $event.preventDefault()" [appAriaLabel]="optionName('SETTINGS.LANGUAGE_SYSTEM' | translate, isSystemLanguage)" appAiHint="Use the device system language for the app">
       <ion-label>
         <h2>{{ 'SETTINGS.LANGUAGE_SYSTEM' | translate }}</h2>
         <p>{{ 'SETTINGS.LANGUAGE_SYSTEM_HINT' | translate }}</p>
@@ -30,7 +30,7 @@
     </ion-item-divider>
 
     @for (lang of languages; track lang) {
-    <ion-item button (click)="selectLanguage(lang.code)" (keydown.enter)="selectLanguage(lang.code)" (keydown.space)="selectLanguage(lang.code); $event.preventDefault()" [appAriaLabel]="lang.nativeLabel" [appAiHint]="'Select app language: ' + lang.nativeLabel">
+    <ion-item button (click)="selectLanguage(lang.code)" (keydown.enter)="selectLanguage(lang.code)" (keydown.space)="selectLanguage(lang.code); $event.preventDefault()" [appAriaLabel]="optionName(lang.nativeLabel, !isSystemLanguage && currentCode === lang.code)" [appAiHint]="'Select app language: ' + lang.nativeLabel">
       <span slot="start" class="flag">{{ lang.flagEmoji }}</span>
       <ion-label>
         <h2>{{ lang.nativeLabel }}</h2>

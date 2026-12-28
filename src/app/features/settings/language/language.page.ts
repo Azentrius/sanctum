@@ -2,7 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { AriaLabelDirective } from '../../../shared/directives/aria-label.directive';
@@ -23,6 +23,7 @@ interface LanguageOption {
 })
 export class LanguagePage implements OnInit {
   readonly translationService = inject(TranslationService);
+  private readonly translate = inject(TranslateService);
 
   languages: LanguageOption[] = [
     {
@@ -62,5 +63,10 @@ export class LanguagePage implements OnInit {
     this.isSystemLanguage = true;
     await this.translationService.resetToSystemLanguage();
     this.currentCode = this.translationService.currentLanguage;
+  }
+
+  /** The name of an option with whether it is the current one, which shows only as a check mark. */
+  optionName(name: string, chosen: boolean): string {
+    return chosen ? `${name}, ${this.translate.instant('DATETIME.SELECTED')}` : name;
   }
 }

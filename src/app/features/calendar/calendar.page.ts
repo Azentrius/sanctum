@@ -148,6 +148,9 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
     eventDidMount: (arg: EventMountArg) => {
       this.nameEvent(arg);
     },
+    viewDidMount: ({ el }) => {
+      this.plainArrows(el.closest('.fc'));
+    },
     views: {
       dayGridMonth: {
         dayCellContent: (arg: DayCellContentArg) => this.dayNumber(arg),
@@ -393,6 +396,17 @@ export class CalendarPage implements OnInit, OnDestroy, ViewWillEnter {
     }
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', event.extendedProps['spokenName']);
+  }
+
+  /**
+   * FullCalendar marks the arrows as switches that are off, with an unnamed picture inside. They are
+   * plain buttons. It renders them once and never touches either attribute again.
+   */
+  private plainArrows(calendar: Element | null): void {
+    for (const arrow of Array.from(calendar?.querySelectorAll('.fc-toolbar button') ?? [])) {
+      arrow.removeAttribute('aria-pressed');
+      arrow.querySelector('[role="img"]')?.setAttribute('aria-hidden', 'true');
+    }
   }
 
   /** The number of a day in the month, with the whole date for screen readers on top. */

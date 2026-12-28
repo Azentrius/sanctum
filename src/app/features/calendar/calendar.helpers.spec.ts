@@ -40,7 +40,7 @@ const event = (overrides: Partial<CalendarEvent> = {}): CalendarEvent => ({
 
 const speech = (locale: string): Speech => ({
   locale,
-  translate: (key) => `${locale} ${key}`,
+  translate: (key, params = {}) => [locale, key, ...Object.values(params)].join(' '),
 });
 
 describe('getBufferedRangeStart/End', () => {

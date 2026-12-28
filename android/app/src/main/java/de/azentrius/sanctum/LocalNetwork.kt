@@ -61,8 +61,8 @@ object LocalNetwork {
 
     /**
      * How long the app's own requests wait for a connection: shorter when the permission is missing.
-     * They run one after the other with every other native call, so the app would stand still for
-     * the whole [normalMs].
+     * With an account from before the update, the app asks for it once a request failed, and the user
+     * should not wait [normalMs] for that question. Looks the name up like [blocks].
      */
     @JvmStatic
     fun connectTimeoutMs(context: Context, url: String, normalMs: Int): Int =

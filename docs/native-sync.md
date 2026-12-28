@@ -297,6 +297,9 @@ What 3d-2 adds to the editor, on Android only (the CalDAV path keeps its fields)
   address, user, password and certificate reach the tests as instrumentation arguments, and the
   tests trust only that certificate. A missing emulator, server or argument fails the job, never
   passes it.
+- `PluginHttpTest` covers the requests of the app itself (`PluginHttp`, for the sign-in and the tasks): in
+  the running app a server that does not answer holds up no other native call, and every request is
+  answered exactly once, also after an error or with a wrong certificate pin.
 - `NextcloudSyncTest` covers discovery (a task list is left out), the first download with an
   all-day event and a weekly event with a moved instance, a repeated sync without duplicates,
   changes and deletions on the server, an event deleted and made again on the server between two

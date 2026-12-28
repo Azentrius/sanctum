@@ -233,7 +233,7 @@ class ContactsSyncTest {
     @Test
     fun keepsFavourites(): Unit = runBlocking {
         server.makeAddressBook(bookUrl, "Sanctum CI")
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt"))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt", "CATEGORIES:Friends"))
         syncOk()
         val anna = rowIds(bookUrl).getValue("anna.vcf")
         val marked = listOf("1", "content://settings/system/ringtone")
@@ -244,7 +244,7 @@ class ContactsSyncTest {
         assertEquals("1", rawContact(anna, RawContacts.STARRED))
 
         // Also when the contact changes on the server
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler"))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler", "CATEGORIES:Friends"))
         assertSync(changes = 1)
         assertEquals(marked, marks(anna))
         assertMarkedReadOnly(bookUrl)
@@ -257,7 +257,7 @@ class ContactsSyncTest {
         assertSync(changes = 0)
         assertEquals(marked, marks(anna))
         setMarks(anna, unmarked)
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt"))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Arendt", "CATEGORIES:Friends"))
         assertSync(changes = 1)
         assertEquals(unmarked, marks(anna))
 
@@ -265,7 +265,7 @@ class ContactsSyncTest {
         setMarks(anna, marked)
         assertSync(changes = 0)
         merge(anna, deviceContact)
-        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler"))
+        server.putContact(bookUrl + "anna.vcf", card("anna", "Anna Adler", "CATEGORIES:Friends"))
         assertSync(changes = 1)
         assertEquals(marked, marks(anna))
         assertEquals(marked, marks(deviceContact))

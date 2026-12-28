@@ -119,6 +119,10 @@ public class DavHttpPlugin extends Plugin {
                 call.reject("Certificate pin mismatch", CertPinStore.PIN_MISMATCH_CODE, e);
                 return;
             }
+            if (LocalNetwork.causes(getContext(), url, e)) {
+                call.reject("No access to the local network", LocalNetwork.BLOCKED_CODE, e);
+                return;
+            }
             call.reject(e.getMessage() != null ? e.getMessage() : e.toString(), e);
         }
     }

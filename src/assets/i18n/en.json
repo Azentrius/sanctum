@@ -473,6 +473,12 @@
     "KIND_NOTE": "Note",
     "KIND_FILE": "File"
   },
+  "LOCAL_NETWORK": {
+    "TITLE": "Server in the local network",
+    "BODY": "Your Nextcloud is in your local network. Android 17 lets apps reach it only with a permission and asks about nearby devices. Sanctum uses it only to connect to your server.",
+    "CONTINUE": "Continue",
+    "DENIED": "Sanctum may not reach your server in the local network. You can allow “Nearby devices” in the Android settings for Sanctum."
+  },
   "NATIVE_SYNC": {
     "TITLE": "Calendar sync",
     "INTRO": "Sanctum keeps the calendars of your accounts in the Android calendar and shows them from there, so other calendar apps and widgets show your events too. The sync runs in the background, also when Sanctum is closed. You can leave out single calendars.",
@@ -483,6 +489,7 @@
     "PERMISSION_HINT": "Sanctum needs access to the Android calendar to put your calendars there.",
     "PERMISSION_GRANT": "Allow",
     "PERMISSION_DENIED": "No calendar access. You can allow it in the Android settings for Sanctum.",
+    "LOCAL_NETWORK_HINT": "Your server is in the local network, and Android does not let Sanctum reach it there.",
     "INTERVAL": "Sync",
     "INTERVAL_15": "Every 15 minutes",
     "INTERVAL_60": "Every hour",
@@ -506,6 +513,7 @@
       "PERMISSION": "No calendar access ({{time}}).",
       "CERTIFICATE": "The server's certificate has changed ({{time}}). Open Sanctum to check it.",
       "NETWORK": "No connection to the server ({{time}}). Sanctum tries again.",
+      "LOCAL_NETWORK": "No access to the local network ({{time}}).",
       "SERVER": "The server had a problem ({{time}}). Sanctum tries again.",
       "ERROR": "The sync failed ({{time}})."
     }

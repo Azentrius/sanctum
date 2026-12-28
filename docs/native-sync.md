@@ -142,6 +142,9 @@ How 3b is built:
   both needing a network; one sync per account at a time. Network and server errors are retried
   with backoff. A rejected app password stops the background sync until the user signs in again,
   so the server's brute-force protection is not fed every 15 minutes.
+- A server in the local network needs the permission `ACCESS_LOCAL_NETWORK` since Android 17. Without it
+  a connection only times out, so a failed sync checks whether the server's address is local and ends
+  as `local_network` instead of `network`, without a retry. The app asks for the permission.
 - **Sync adapter:** Sanctum is registered as the sync adapter of its accounts' calendars, as DAVx5
   is, so Android treats them as synced calendars and a calendar app's "refresh" starts a run. In 3b
   it did not react to changes on the device (`supportsUploading="false"`); 3c switched that on.

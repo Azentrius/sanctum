@@ -14,6 +14,7 @@ vi.mock('@capacitor/core', () => ({
 }));
 
 import { clearDavHosts, registerDavHost } from './dav-url-policy';
+import { LOCAL_NETWORK_BLOCKED_CODE, registerLocalNetworkHook } from '../local-network/local-network.hook';
 import { CERT_PIN_MISMATCH_CODE } from '../security/cert-pin.error';
 import { registerCertPinTransportHook } from '../security/cert-pin-transport.hook';
 import { getNativeFetch } from './native-fetch.util';
@@ -182,5 +183,19 @@ describe('getNativeFetch response handling', () => {
       nativeFetch()('https://cloud.example.com/x', { method: 'GET' }),
     ).rejects.toThrow(/Network request failed/);
     expect(hook).toHaveBeenCalledWith(mismatch, 'https://cloud.example.com/x');
+  });
+
+  it('reports a request that failed at the closed local network, and no other', async () => {
+    const hook = vi.fn();
+    registerLocalNetworkHook(hook);
+    const get = (): Promise<Response> => nativeFetch()('https://cloud.example.com/x', { method: 'GET' });
+
+    davRequest.mockRejectedValue(new Error('timeout'));
+    await expect(get()).rejects.toThrow(/Network request failed/);
+    expect(hook).not.toHaveBeenCalled();
+
+    davRequest.mockRejectedValue({ code: LOCAL_NETWORK_BLOCKED_CODE, message: 'No access' });
+    await expect(get()).rejects.toThrow(/Network request failed/);
+    expect(hook).toHaveBeenCalledTimes(1);
   });
 });

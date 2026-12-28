@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PrivacyScreenPlugin.class);
         registerPlugin(DistributionFlavorPlugin.class);
         registerPlugin(SanctumSyncPlugin.class);
+        registerPlugin(LocalNetworkPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

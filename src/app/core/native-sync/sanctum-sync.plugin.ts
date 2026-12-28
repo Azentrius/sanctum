@@ -19,6 +19,7 @@ export type NativeSyncResult =
   | 'permission'
   | 'certificate'
   | 'network'
+  | 'local_network'
   | 'server'
   | 'error';
 
@@ -53,6 +54,8 @@ export interface NativeSyncOverview {
   intervalMinutes: number;
   /** Whether the app may read and write the Android calendar. */
   permission: boolean;
+  /** The last sync of an account failed because Sanctum may not use the local network (Android 17). */
+  localNetworkBlocked: boolean;
   accounts: NativeSyncAccountState[];
 }
 

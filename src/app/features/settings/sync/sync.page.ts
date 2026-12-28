@@ -5,6 +5,7 @@ import { AlertController, IonicModule, ToastController } from '@ionic/angular/la
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { TranslationService } from '../../../core/i18n/translation.service';
+import { LocalNetworkService } from '../../../core/local-network/local-network.service';
 import {
   NativeCalendarSyncService,
   SYNC_INTERVALS,
@@ -35,6 +36,7 @@ const REFRESH_MS = 2_000;
 })
 export class SyncPage implements OnDestroy {
   private readonly sync = inject(NativeCalendarSyncService);
+  private readonly localNetwork = inject(LocalNetworkService);
   private readonly alertCtrl = inject(AlertController);
   private readonly toastCtrl = inject(ToastController);
   private readonly translate = inject(TranslateService);
@@ -84,6 +86,14 @@ export class SyncPage implements OnDestroy {
     await this.run(async () => {
       if (!(await this.sync.ensurePermission())) {
         await this.showToast('NATIVE_SYNC.PERMISSION_DENIED');
+      }
+    });
+  }
+
+  async grantLocalNetwork(): Promise<void> {
+    await this.run(async () => {
+      if (!(await this.localNetwork.request())) {
+        await this.showToast('LOCAL_NETWORK.DENIED');
       }
     });
   }

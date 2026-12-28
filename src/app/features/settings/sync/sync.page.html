@@ -38,6 +38,22 @@
     </ion-item>
   </ion-list>
   }
+  @if (state.localNetworkBlocked) {
+  <ion-list>
+    <ion-item lines="none">
+      <ion-label class="ion-text-wrap">{{ 'NATIVE_SYNC.LOCAL_NETWORK_HINT' | translate }}</ion-label>
+      <ion-button
+        slot="end"
+        [disabled]="busy()"
+        (click)="grantLocalNetwork()"
+        [appAriaLabel]="'NATIVE_SYNC.PERMISSION_GRANT' | translate"
+        appAiHint="Calendar sync: allow Sanctum to reach a server in the local network"
+      >
+        {{ 'NATIVE_SYNC.PERMISSION_GRANT' | translate }}
+      </ion-button>
+    </ion-item>
+  </ion-list>
+  }
 
   <ion-list>
     <ion-item>

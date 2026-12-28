@@ -379,16 +379,14 @@ class ContactsSyncTest {
         ).map { it[0]!! to it[1]!! }
     }
 
+    /** The mark can only be asked for in the selection: the provider does not return its column. */
     private fun assertMarkedReadOnly(url: String) {
         val account = checkNotNull(accountOf(url))
         val arguments = arrayOf(account.name, account.type)
-        val contacts = query(
-            RawContacts.CONTENT_URI,
-            arrayOf(RawContacts.RAW_CONTACT_IS_READ_ONLY, RawContacts.DIRTY),
-            OF_ACCOUNT,
-            arguments,
-        )
-        assertTrue("contacts $contacts", contacts.isNotEmpty() && contacts.all { it == listOf("1", "0") })
+        val marked = "$OF_ACCOUNT AND ${RawContacts.RAW_CONTACT_IS_READ_ONLY}=1 AND ${RawContacts.DIRTY}=0"
+        val contacts = query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID), OF_ACCOUNT, arguments)
+        assertTrue("no contacts", contacts.isNotEmpty())
+        assertEquals(contacts, query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID), marked, arguments))
         val groups = query(Groups.CONTENT_URI, arrayOf(Groups.GROUP_IS_READ_ONLY, Groups.DIRTY), OF_ACCOUNT, arguments)
         assertTrue("groups $groups", groups.isNotEmpty() && groups.all { it == listOf("1", "0") })
     }

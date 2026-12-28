@@ -130,8 +130,8 @@ class SanctumSyncPlugin : Plugin() {
     /**
      * Removes the Android account (with its local calendars), the accounts of its address books (with
      * their contacts) and the stored app password. A running sync of the account is stopped: its
-     * calendars go anyway, and the app has revoked the app
-     * password by then, unless the server does not answer. Either way the sync could not finish.
+     * calendars go anyway, and the app has revoked the app password by then, unless the server does
+     * not answer. Either way the sync could not finish.
      */
     @PluginMethod
     fun removeAccount(call: PluginCall) {

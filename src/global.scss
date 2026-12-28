@@ -76,8 +76,18 @@ ion-toolbar {
   --border-width: 0;
 }
 
+/* The app draws behind the navigation bar: the end of a page and the round button stay above it. */
 ion-content {
   --background: var(--bg-page);
+  --padding-bottom: var(--ion-safe-area-bottom, 0px);
+}
+
+ion-content.ion-padding {
+  --padding-bottom: calc(var(--ion-padding, 16px) + var(--ion-safe-area-bottom, 0px));
+}
+
+ion-fab.fab-vertical-bottom {
+  bottom: calc(10px + var(--ion-safe-area-bottom, 0px));
 }
 
 ion-menu {

@@ -49,6 +49,20 @@ updates:
       - dependency-name: "@fullcalendar/*"
         update-types:
           - "version-update:semver-major"
+      # A new Capacitor major needs the core, the platforms and all plugins at once, and Capacitor 9 also
+      # needs AGP 9 and Gradle 9. That is a migration of its own, in one pull request.
+      - dependency-name: "@capacitor/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@capacitor-community/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@capawesome/*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@aparajita/*"
+        update-types:
+          - "version-update:semver-major"
       # Sentry Capacitor installs only next to the exact Sentry Angular release it was built with.
       # Dependabot cannot pick that release, so both move together by hand.
       - dependency-name: "@sentry/*"

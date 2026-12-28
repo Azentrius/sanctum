@@ -5,8 +5,8 @@
   side="end"
   [disabled]="!available()"
   [appAriaLabel]="'SETTINGS.TITLE' | translate"
-  (ionWillOpen)="loadSecurityStatus()"
-  (ionDidOpen)="startOnTitle()"
+  (ionWillOpen)="onWillOpen()"
+  (ionDidOpen)="onDidOpen()"
 >
   <ion-header>
     <ion-toolbar>

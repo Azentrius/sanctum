@@ -69,16 +69,31 @@ export class SettingsMenuComponent {
     return this.securityStatusLoading ? label : `${label}, ${status}`;
   }
 
-  /** Ionic would focus the menu as a whole, which has nothing to say to a screen reader. */
-  startOnTitle(): void {
-    focusTitle(this.menuTitle().nativeElement);
+  /**
+   * On Android, Ionic hides both the page and the menu from screen readers while the menu slides in.
+   * With nothing left to stand on, TalkBack stops on an element without a name. So the page stays
+   * until the menu is there.
+   */
+  onWillOpen(): void {
+    pageBehind()?.removeAttribute('aria-hidden');
+    void this.loadSecurityStatus();
   }
 
-  /** Runs whenever the menu opens. */
-  async loadSecurityStatus(): Promise<void> {
+  /** Ionic would focus the menu as a whole, which has nothing to say to a screen reader. */
+  onDidOpen(): void {
+    focusTitle(this.menuTitle().nativeElement);
+    pageBehind()?.setAttribute('aria-hidden', 'true');
+  }
+
+  private async loadSecurityStatus(): Promise<void> {
     this.securityStatusLoading = true;
     this.appLockEnabled = await this.biometric.isAppLockEnabled();
     this.preventScreenshotsEnabled = await this.privacyScreen.isPreventScreenshotsEnabled();
     this.securityStatusLoading = false;
   }
+}
+
+/** The `contentId` of the menu. Ionic shows it to screen readers again when the menu closes. */
+function pageBehind(): HTMLElement | null {
+  return document.getElementById('main-content');
 }
